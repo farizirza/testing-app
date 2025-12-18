@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preorders - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html" class="active">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">🛒 Preorders Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+        <p class="text-muted">
+          Manage customer preorders. Same status flow as jastip: NEW →
+          WAREHOUSE_KOREA → WAREHOUSE_INDONESIA → SEDANG_DIPROSES → TERKIRIM
+        </p>
+      </div>
+
+      <!-- Status Update -->
+      <div class="card">
+        <h3 class="card-title">🔄 Update Preorder Status</h3>
+        <p class="text-muted mb-3">
+          PUT /admin/preorders/:id/status - matches updatePreorderStatusSchema
+        </p>
+
+        <form id="statusForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preorder ID *</label>
+              <input type="text" name="id" placeholder="UUID" required />
+            </div>
+            <div class="form-group">
+              <label>New Status *</label>
+              <select name="status" id="statusSelect" required>
+                <option value="">Select status</option>
+                <option value="NEW">NEW</option>
+                <option value="WAREHOUSE_KOREA">WAREHOUSE_KOREA</option>
+                <option value="WAREHOUSE_INDONESIA">WAREHOUSE_INDONESIA</option>
+                <option value="SEDANG_DIPROSES">SEDANG_DIPROSES</option>
+                <option value="TERKIRIM">TERKIRIM</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="currentPriceInfo" style="display: none">
+            <label>Current Final Price</label>
+            <p id="currentFinalPrice" class="text-muted">-</p>
+            <small class="text-muted"
+              >Final price was set by customer when submitting preorder
+              form.</small
+            >
+          </div>
+          <div class="form-group" id="modalJastipGroup">
+            <label
+              >modal_jastip
+              <span id="modalJastipRequired">(optional)</span></label
+            >
+            <input
+              type="number"
+              name="modal_jastip"
+              id="modalJastipInput"
+              placeholder="Modal amount in IDR (required for TERKIRIM)"
+              min="0"
+            />
+            <small class="text-muted"
+              >Required for TERKIRIM status. Auto-creates a sale record. Profit
+              = final_price - modal_jastip</small
+            >
+          </div>
+          <div class="form-group">
+            <label>notes (optional)</label>
+            <textarea
+              name="notes"
+              placeholder="Optional notes for the customer"
+            ></textarea>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">Update Status</button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              onclick="deletePreorder()"
+            >
+              Delete Preorder
+            </button>
+          </div>
+        </form>
+        <div id="statusResult" class="mt-3"></div>
+      </div>
+
+      <!-- Preorders List -->
+      <div class="card">
+        <h3 class="card-title">📋 All Preorders</h3>
+        <div class="btn-group mb-3">
+          <button class="btn btn-primary" onclick="loadPreorders()">
+            Load All
+          </button>
+          <button class="btn btn-secondary" onclick="loadPreorders('NEW')">
+            NEW
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="loadPreorders('WAREHOUSE_KOREA')"
+          >
+            WAREHOUSE_KOREA
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="loadPreorders('WAREHOUSE_INDONESIA')"
+          >
+            WAREHOUSE_INDONESIA
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="loadPreorders('SEDANG_DIPROSES')"
+          >
+            SEDANG_DIPROSES
+          </button>
+          <button class="btn btn-secondary" onclick="loadPreorders('TERKIRIM')">
+            TERKIRIM
+          </button>
+        </div>
+        <div id="preordersList"></div>
+      </div>
+
+      <!-- Preorder Detail -->
+      <div class="card" id="detailCard" style="display: none">
+        <h3 class="card-title">📄 Preorder Detail</h3>
+        <div id="preorderDetail"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      // Handle modal_jastip requirement for TERKIRIM status
+      const statusSelect = document.getElementById("statusSelect");
+      const modalJastipInput = document.getElementById("modalJastipInput");
+      const modalJastipRequired = document.getElementById(
+        "modalJastipRequired"
+      );
+      const modalJastipGroup = document.getElementById("modalJastipGroup");
+
+      // Store current preorder data for reference
+      let currentPreorderData = null;
+
+      statusSelect.addEventListener("change", function () {
+        // Reset
+        modalJastipInput.required = false;
+        modalJastipRequired.textContent = "(optional)";
+        modalJastipRequired.style.color = "";
+        modalJastipGroup.style.display = "block";
+
+        if (this.value === "TERKIRIM") {
+          modalJastipInput.required = true;
+          modalJastipRequired.textContent =
+            "(required for TERKIRIM - creates sale)";
+          modalJastipRequired.style.color = "red";
+        }
+      });
+
+      // Status update form
+      document
+        .getElementById("statusForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {
+            status: form.status.value,
+          };
+
+          if (form.modal_jastip.value) {
+            data.modal_jastip = parseInt(form.modal_jastip.value);
+          }
+          if (form.notes.value.trim()) {
+            data.notes = form.notes.value.trim();
+          }
+
+          console.log("=== UPDATE PREORDER STATUS ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("statusResult");
+          const response = await AdminAPI.updatePreorderStatus(id, data);
+          displayResponse("statusResult", response);
+
+          if (response.ok) {
+            showToast("Preorder status updated!", "success");
+            loadPreorders();
+          }
+        });
+
+      async function deletePreorder() {
+        const id = document.getElementById("statusForm").id.value.trim();
+        if (!id) {
+          showToast("Enter preorder ID", "error");
+          return;
+        }
+
+        if (!confirm("Delete this preorder? This cannot be undone.")) return;
+
+        showLoading("statusResult");
+        const response = await AdminAPI.deletePreorder(id);
+        displayResponse("statusResult", response);
+
+        if (response.ok) {
+          showToast("Preorder deleted!", "success");
+          document.getElementById("statusForm").reset();
+          document.getElementById("detailCard").style.display = "none";
+          loadPreorders();
+        }
+      }
+
+      async function loadPreorders(statusFilter = null) {
+        showLoading("preordersList");
+        const response = await AdminAPI.getPreorders();
+
+        if (response.ok && response.data?.data) {
+          let preorders = response.data.data;
+
+          if (statusFilter) {
+            preorders = preorders.filter((p) => p.status === statusFilter);
+          }
+
+          if (preorders.length > 0) {
+            document.getElementById("preordersList").innerHTML = createTable(
+              [
+                "Date",
+                "Tracking",
+                "Customer",
+                "Product",
+                "Qty",
+                "Total Bayar",
+                "Status",
+                "Actions",
+              ],
+              preorders.map((p) => [
+                formatDate(p.created_at),
+                p.tracking_code
+                  ? "<code>" + p.tracking_code + "</code>"
+                  : '<span class="text-muted">-</span>',
+                p.customer_name +
+                  '<br><small class="text-muted">' +
+                  p.customer_phone +
+                  "</small>",
+                p.product?.name || "Unknown",
+                p.quantity,
+                formatCurrency(p.final_price || 0),
+                createStatusBadge(p.status),
+                '<button class="btn btn-secondary btn-sm" onclick="viewPreorder(\'' +
+                  p.id +
+                  "')\">View</button> " +
+                  '<button class="btn btn-primary btn-sm" onclick="selectForStatus(\'' +
+                  p.id +
+                  "')\">Update</button>",
+              ])
+            );
+          } else {
+            document.getElementById("preordersList").innerHTML =
+              '<p class="text-muted">No preorders found' +
+              (statusFilter ? " with status: " + statusFilter : "") +
+              "</p>";
+          }
+        } else {
+          displayResponse("preordersList", response);
+        }
+      }
+
+      async function viewPreorder(id) {
+        showLoading("preorderDetail");
+        document.getElementById("detailCard").style.display = "block";
+
+        const response = await AdminAPI.getPreorder(id);
+
+        if (response.ok && response.data?.data) {
+          const p = response.data.data;
+          document.getElementById("preorderDetail").innerHTML = `
+            <div class="grid grid-2">
+              <div>
+                <h4>Customer Info</h4>
+                <p><strong>Name:</strong> ${p.customer_name}</p>
+                <p><strong>Phone:</strong> ${p.customer_phone}</p>
+                <p><strong>Email:</strong> ${p.customer_email || "-"}</p>
+                <p><strong>ID Line:</strong> ${p.id_line || "-"}</p>
+              </div>
+              <div>
+                <h4>Order Info</h4>
+                <p><strong>Tracking:</strong> ${p.tracking_code || "-"}</p>
+                <p><strong>Status:</strong> ${createStatusBadge(p.status)}</p>
+                <p><strong>Product:</strong> ${p.product?.name || "Unknown"}</p>
+                <p><strong>Quantity:</strong> ${p.quantity}</p>
+                <p><strong>Final Price:</strong> ${formatCurrency(
+                  p.final_price || 0
+                )}</p>
+                <p><strong>Modal Jastip:</strong> ${formatCurrency(
+                  p.modal_jastip || 0
+                )}</p>
+              </div>
+            </div>
+            <div class="mt-3">
+              <h4>Notes</h4>
+              <p>${p.notes || "No notes"}</p>
+            </div>
+            <div class="mt-3">
+              <p class="text-muted">
+                Created: ${formatDate(p.created_at)} | Updated: ${formatDate(
+            p.updated_at
+          )}
+              </p>
+            </div>
+          `;
+
+          document
+            .getElementById("detailCard")
+            .scrollIntoView({ behavior: "smooth" });
+        } else {
+          displayResponse("preorderDetail", response);
+        }
+      }
+
+      function selectForStatus(id) {
+        const form = document.getElementById("statusForm");
+        form.id.value = id;
+
+        // Fetch preorder to show current final_price
+        fetchPreorderForStatus(id);
+
+        form.scrollIntoView({ behavior: "smooth" });
+      }
+
+      async function fetchPreorderForStatus(id) {
+        const response = await AdminAPI.getPreorder(id);
+        if (response.ok && response.data?.data) {
+          currentPreorderData = response.data.data;
+          const priceInfo = document.getElementById("currentPriceInfo");
+          const priceDisplay = document.getElementById("currentFinalPrice");
+
+          if (currentPreorderData.final_price) {
+            priceInfo.style.display = "block";
+            priceDisplay.innerHTML =
+              "<strong>" +
+              formatCurrency(currentPreorderData.final_price) +
+              "</strong>";
+          } else {
+            priceInfo.style.display = "block";
+            priceDisplay.innerHTML =
+              '<span class="text-muted">Belum di-set</span>';
+          }
+        }
+      }
+
+      loadPreorders();
+    </script>
+  </body>
+</html>

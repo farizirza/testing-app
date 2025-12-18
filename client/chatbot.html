@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chatbot - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Testing</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="catalog.html">Catalog</a>
+          <a href="request.html">Request</a>
+          <a href="preorder.html">Preorder</a>
+          <a href="calculator.html">Calculator</a>
+          <a href="tracking.html">Tracking</a>
+          <a href="chatbot.html" class="active">Chatbot</a>
+          <a href="../admin/login.html">Admin</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2 class="card-title">🤖 AI Customer Service</h2>
+          <p class="text-muted mb-3">Chat with YUBA AI Assistant</p>
+
+          <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+              <div class="chat-message">
+                <div class="chat-avatar">🤖</div>
+                <div class="chat-bubble">
+                  Halo! Saya YUBA Assistant. Ada yang bisa saya bantu? 😊
+                </div>
+              </div>
+            </div>
+
+            <form class="chat-input-form" id="chatForm">
+              <input
+                type="text"
+                id="chatInput"
+                placeholder="Ketik pesan..."
+                autocomplete="off"
+              />
+              <button type="submit" class="btn btn-primary">Kirim</button>
+            </form>
+          </div>
+
+          <div class="btn-group mt-3">
+            <button class="btn btn-secondary btn-sm" onclick="clearChat()">
+              Clear Chat
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">📤 API Response</h3>
+          <div id="responseContainer">
+            <p class="text-muted">Send a message to see API response</p>
+          </div>
+
+          <h4 class="mt-3 mb-2">Quick Questions</h4>
+          <div class="btn-group">
+            <button
+              class="btn btn-secondary btn-sm"
+              onclick="quickSend('Apa itu YUBA Warehouse?')"
+            >
+              About YUBA
+            </button>
+            <button
+              class="btn btn-secondary btn-sm"
+              onclick="quickSend('Bagaimana cara jastip?')"
+            >
+              Cara Jastip
+            </button>
+            <button
+              class="btn btn-secondary btn-sm"
+              onclick="quickSend('Berapa biaya pengiriman?')"
+            >
+              Biaya Kirim
+            </button>
+            <button
+              class="btn btn-secondary btn-sm"
+              onclick="quickSend('Produk apa yang tersedia?')"
+            >
+              Produk
+            </button>
+          </div>
+
+          <h4 class="mt-3 mb-2">Test Edge Cases</h4>
+          <div class="btn-group">
+            <button class="btn btn-secondary btn-sm" onclick="quickSend('')">
+              Empty Message
+            </button>
+            <button
+              class="btn btn-secondary btn-sm"
+              onclick="quickSend('a'.repeat(500))"
+            >
+              Long Message
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      const chatMessages = document.getElementById("chatMessages");
+
+      function addMessage(content, isUser = false) {
+        const div = document.createElement("div");
+        div.className = "chat-message" + (isUser ? " user" : "");
+        div.innerHTML = `
+        <div class="chat-avatar">${isUser ? "👤" : "🤖"}</div>
+        <div class="chat-bubble">${escapeHtml(content)}</div>
+      `;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML.replace(/\n/g, "<br>");
+      }
+
+      async function sendMessage(message) {
+        addMessage(message || "(empty)", true);
+
+        showLoading("responseContainer");
+        const response = await ClientAPI.askChatbot(message);
+        displayResponse("responseContainer", response);
+
+        if (response.ok && response.data?.data?.reply) {
+          addMessage(response.data.data.reply);
+        } else {
+          const error = response.data?.message || "Error getting response";
+          addMessage("❌ " + error);
+        }
+      }
+
+      document
+        .getElementById("chatForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const input = document.getElementById("chatInput");
+          const message = input.value;
+          input.value = "";
+          await sendMessage(message);
+        });
+
+      function quickSend(message) {
+        sendMessage(message);
+      }
+
+      function clearChat() {
+        chatMessages.innerHTML = `
+        <div class="chat-message">
+          <div class="chat-avatar">🤖</div>
+          <div class="chat-bubble">Halo! Saya YUBA Assistant. Ada yang bisa saya bantu? 😊</div>
+        </div>
+      `;
+        document.getElementById("responseContainer").innerHTML =
+          '<p class="text-muted">Send a message to see API response</p>';
+      }
+    </script>
+  </body>
+</html>

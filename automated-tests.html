@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Automated Tests - YUBA Testing</title>
+    <link rel="stylesheet" href="assets/style.css" />
+    <style>
+      .test-suite {
+        margin-bottom: 2rem;
+      }
+      .test-suite h3 {
+        margin-bottom: 1rem;
+        border-bottom: 2px solid var(--border-color);
+        padding-bottom: 0.5rem;
+      }
+      .test-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        background: white;
+      }
+      .test-item.pass {
+        border-left: 4px solid var(--success);
+        background: #f0fdf4;
+      }
+      .test-item.fail {
+        border-left: 4px solid var(--danger);
+        background: #fef2f2;
+      }
+      .test-item.pending {
+        border-left: 4px solid var(--secondary);
+      }
+      .test-item.running {
+        border-left: 4px solid var(--warning);
+        background: #fffbeb;
+      }
+      .test-name {
+        font-weight: 500;
+      }
+      .test-status {
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      .test-status.pass {
+        color: var(--success);
+      }
+      .test-status.fail {
+        color: var(--danger);
+      }
+      .test-status.pending {
+        color: var(--secondary);
+      }
+      .test-status.running {
+        color: var(--warning);
+      }
+      .test-details {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+      }
+      .summary-box {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+      }
+      .summary-stat {
+        text-align: center;
+        padding: 1rem;
+        background: white;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        min-width: 120px;
+      }
+      .summary-stat .value {
+        font-size: 2rem;
+        font-weight: 700;
+      }
+      .summary-stat .label {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+      }
+      .summary-stat.pass .value {
+        color: var(--success);
+      }
+      .summary-stat.fail .value {
+        color: var(--danger);
+      }
+      .summary-stat.total .value {
+        color: var(--primary);
+      }
+      .progress-bar {
+        height: 8px;
+        background: var(--border-color);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--success);
+        transition: width 0.3s;
+      }
+      .progress-fill.has-failures {
+        background: linear-gradient(
+          90deg,
+          var(--success) var(--pass-percent),
+          var(--danger) var(--pass-percent)
+        );
+      }
+      .auth-notice {
+        padding: 1rem;
+        background: #fef3cd;
+        border: 1px solid #ffc107;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+      }
+      .test-error {
+        margin-top: 0.5rem;
+        padding: 0.5rem;
+        background: #fee;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        color: var(--danger);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Automated Tests</h1>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="automated-tests.html" class="active">Auto Tests</a>
+          <a href="client/catalog.html">Client</a>
+          <a href="admin/login.html">Admin</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">🧪 Automated API Test Suite</h2>
+        <p class="text-muted mb-3">
+          Run comprehensive tests against the YUBA Warehouse API. Tests cover
+          both public and authenticated endpoints.
+        </p>
+
+        <div id="authNotice" class="auth-notice" style="display: none">
+          ⚠️ <strong>Admin tests require authentication.</strong>
+          <a href="admin/login.html">Login here</a> first, then return to run
+          all tests.
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="runAllTests()">
+            ▶️ Run All Tests
+          </button>
+          <button class="btn btn-secondary" onclick="runPublicTests()">
+            🌐 Public Tests Only
+          </button>
+          <button class="btn btn-secondary" onclick="runAdminTests()">
+            🔒 Admin Tests Only
+          </button>
+          <button class="btn btn-danger" onclick="resetTests()">
+            🔄 Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="card">
+        <h3 class="card-title">📊 Test Summary</h3>
+        <div class="summary-box">
+          <div class="summary-stat total">
+            <div class="value" id="totalCount">0</div>
+            <div class="label">Total Tests</div>
+          </div>
+          <div class="summary-stat pass">
+            <div class="value" id="passCount">0</div>
+            <div class="label">Passed</div>
+          </div>
+          <div class="summary-stat fail">
+            <div class="value" id="failCount">0</div>
+            <div class="label">Failed</div>
+          </div>
+          <div class="summary-stat">
+            <div class="value" id="duration">0ms</div>
+            <div class="label">Duration</div>
+          </div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Public API Tests -->
+      <div class="card test-suite" id="publicTestsSuite">
+        <h3>🌐 Public API Tests</h3>
+        <div id="publicTests"></div>
+      </div>
+
+      <!-- Admin API Tests -->
+      <div class="card test-suite" id="adminTestsSuite">
+        <h3>🔒 Admin API Tests (Requires Auth)</h3>
+        <div id="adminTests"></div>
+      </div>
+
+      <!-- Test Log -->
+      <div class="card">
+        <h3 class="card-title">📜 Test Log</h3>
+        <div
+          id="testLog"
+          style="
+            font-family: monospace;
+            font-size: 0.85rem;
+            max-height: 300px;
+            overflow-y: auto;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 1rem;
+            border-radius: 8px;
+          "
+        >
+          <div class="text-muted">Run tests to see detailed log...</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/api.js"></script>
+    <script src="assets/utils.js"></script>
+    <script>
+      // Test definitions
+      const publicTests = [
+        {
+          name: "GET /categories - List categories",
+          run: async () => {
+            const res = await ClientAPI.getCategories();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            if (!Array.isArray(res.data?.data))
+              throw new Error("Expected data array");
+            return `Found ${res.data.data.length} categories`;
+          },
+        },
+        {
+          name: "GET /product-types - List product types",
+          run: async () => {
+            const res = await ClientAPI.getProductTypes();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            if (!Array.isArray(res.data?.data))
+              throw new Error("Expected data array");
+            return `Found ${res.data.data.length} product types`;
+          },
+        },
+        {
+          name: "GET /products - List products",
+          run: async () => {
+            const res = await ClientAPI.getProducts();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            if (!Array.isArray(res.data?.data))
+              throw new Error("Expected data array");
+            return `Found ${res.data.data.length} products`;
+          },
+        },
+        {
+          name: "GET /products/:id - Get single product",
+          run: async () => {
+            // First get a product list
+            const list = await ClientAPI.getProducts();
+            if (!list.ok || !list.data?.data?.length)
+              throw new Error("No products available");
+            const id = list.data.data[0].id;
+            const res = await ClientAPI.getProduct(id);
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Product: ${res.data.data.name}`;
+          },
+        },
+        {
+          name: "GET /kurs - Get kurs settings",
+          run: async () => {
+            const res = await ClientAPI.getKurs();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Kurs: ${res.data.data?.kurs_rate || "N/A"}`;
+          },
+        },
+        {
+          name: "POST /calculate - Calculate price",
+          run: async () => {
+            const res = await ClientAPI.calculate(100000, 0.5);
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `100,000 KRW = ${res.data.data?.total_idr?.toLocaleString()} IDR`;
+          },
+        },
+        {
+          name: "POST /requests - Submit jastip request",
+          run: async () => {
+            const testData = {
+              customer_name: "Test User " + Date.now(),
+              customer_phone: "081234567890",
+              item_name: "Test Item",
+              item_description: "Automated test item description",
+              item_image:
+                "https://via.placeholder.com/300x300.png?text=Test+Image",
+              quantity: 1,
+              notes: "Automated test",
+            };
+            const res = await ClientAPI.submitRequest(testData);
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Created request: ${
+              res.data.data?.tracking_code || res.data.data?.id
+            }`;
+          },
+        },
+        {
+          name: "GET /requests/track/:code - Track request (invalid code)",
+          run: async () => {
+            const res = await ClientAPI.trackRequest("INVALID-CODE");
+            if (res.status !== 404)
+              throw new Error("Expected 404 for invalid code");
+            return "Correctly returns 404 for invalid code";
+          },
+        },
+        {
+          name: "POST /chat - Chat with AI",
+          run: async () => {
+            const res = await ClientAPI.chat(
+              "Hello, what products do you have?"
+            );
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Response length: ${
+              res.data.data?.message?.length || 0
+            } chars`;
+          },
+        },
+      ];
+
+      const adminTests = [
+        {
+          name: "GET /admin/me - Get current admin",
+          run: async () => {
+            const res = await AdminAPI.getMe();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Logged in as: ${res.data.data?.username}`;
+          },
+        },
+        {
+          name: "GET /admin/dashboard - Get dashboard stats",
+          run: async () => {
+            const res = await AdminAPI.getDashboard();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Stats loaded`;
+          },
+        },
+        {
+          name: "GET /admin/categories - List categories",
+          run: async () => {
+            const res = await AdminAPI.getCategories();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Found ${res.data.data?.length || 0} categories`;
+          },
+        },
+        {
+          name: "POST /admin/categories - Create category",
+          run: async () => {
+            const res = await AdminAPI.createCategory({
+              name: "Test Category " + Date.now(),
+            });
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            window._testCategoryId = res.data.data?.id;
+            return `Created: ${res.data.data?.name}`;
+          },
+        },
+        {
+          name: "DELETE /admin/categories/:id - Delete test category",
+          run: async () => {
+            if (!window._testCategoryId)
+              throw new Error("No test category to delete");
+            const res = await AdminAPI.deleteCategory(window._testCategoryId);
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return "Deleted successfully";
+          },
+        },
+        {
+          name: "GET /admin/product-types - List product types",
+          run: async () => {
+            const res = await AdminAPI.getProductTypes();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Found ${res.data.data?.length || 0} product types`;
+          },
+        },
+        {
+          name: "POST /admin/product-types - Create product type",
+          run: async () => {
+            const res = await AdminAPI.createProductType({
+              name: "Test Type " + Date.now(),
+            });
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            window._testProductTypeId = res.data.data?.id;
+            return `Created: ${res.data.data?.name}`;
+          },
+        },
+        {
+          name: "DELETE /admin/product-types/:id - Delete test product type",
+          run: async () => {
+            if (!window._testProductTypeId)
+              throw new Error("No test product type to delete");
+            const res = await AdminAPI.deleteProductType(
+              window._testProductTypeId
+            );
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return "Deleted successfully";
+          },
+        },
+        {
+          name: "GET /admin/products - List products",
+          run: async () => {
+            const res = await AdminAPI.getProducts();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Found ${res.data.data?.length || 0} products`;
+          },
+        },
+        {
+          name: "GET /admin/requests - List requests",
+          run: async () => {
+            const res = await AdminAPI.getRequests();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Found ${res.data.data?.length || 0} requests`;
+          },
+        },
+        {
+          name: "GET /admin/preorders - List preorders",
+          run: async () => {
+            const res = await AdminAPI.getPreorders();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Found ${res.data.data?.length || 0} preorders`;
+          },
+        },
+        {
+          name: "GET /admin/sales - List sales",
+          run: async () => {
+            const res = await AdminAPI.getSales();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Found ${res.data.data?.length || 0} sales`;
+          },
+        },
+        {
+          name: "GET /admin/kurs - Get kurs settings",
+          run: async () => {
+            const res = await AdminAPI.getKursSettings();
+            if (!res.ok)
+              throw new Error(`Status ${res.status}: ${res.data?.message}`);
+            return `Kurs rate: ${res.data.data?.kurs_rate || "N/A"}`;
+          },
+        },
+      ];
+
+      // State
+      let testResults = { passed: 0, failed: 0, total: 0 };
+      let startTime = 0;
+
+      // Initialize UI
+      function initTestUI() {
+        renderTests("publicTests", publicTests);
+        renderTests("adminTests", adminTests);
+        updateAuthNotice();
+      }
+
+      function renderTests(containerId, tests) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = tests
+          .map(
+            (test, i) => `
+          <div class="test-item pending" id="${containerId}_${i}">
+            <div>
+              <div class="test-name">${test.name}</div>
+              <div class="test-details" id="${containerId}_${i}_details">Pending</div>
+            </div>
+            <div class="test-status pending" id="${containerId}_${i}_status">⏳</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      function updateAuthNotice() {
+        const token = getToken();
+        document.getElementById("authNotice").style.display = token
+          ? "none"
+          : "block";
+      }
+
+      function updateSummary() {
+        document.getElementById("totalCount").textContent = testResults.total;
+        document.getElementById("passCount").textContent = testResults.passed;
+        document.getElementById("failCount").textContent = testResults.failed;
+
+        const elapsed = Date.now() - startTime;
+        document.getElementById("duration").textContent = elapsed + "ms";
+
+        const percent =
+          testResults.total > 0
+            ? (testResults.passed / testResults.total) * 100
+            : 0;
+        const progressFill = document.getElementById("progressFill");
+        progressFill.style.width =
+          ((testResults.passed + testResults.failed) / testResults.total) *
+            100 +
+          "%";
+
+        if (testResults.failed > 0) {
+          progressFill.classList.add("has-failures");
+          progressFill.style.setProperty("--pass-percent", percent + "%");
+        } else {
+          progressFill.classList.remove("has-failures");
+        }
+      }
+
+      function log(message, type = "info") {
+        const logEl = document.getElementById("testLog");
+        const color =
+          type === "error"
+            ? "#f87171"
+            : type === "success"
+            ? "#4ade80"
+            : "#d4d4d4";
+        const timestamp = new Date().toLocaleTimeString();
+        logEl.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      async function runTest(containerId, index, test) {
+        const itemEl = document.getElementById(`${containerId}_${index}`);
+        const statusEl = document.getElementById(
+          `${containerId}_${index}_status`
+        );
+        const detailsEl = document.getElementById(
+          `${containerId}_${index}_details`
+        );
+
+        itemEl.className = "test-item running";
+        statusEl.className = "test-status running";
+        statusEl.textContent = "🔄";
+        detailsEl.textContent = "Running...";
+
+        try {
+          const result = await test.run();
+          itemEl.className = "test-item pass";
+          statusEl.className = "test-status pass";
+          statusEl.textContent = "✅";
+          detailsEl.textContent = result || "Passed";
+          testResults.passed++;
+          log(`✅ PASS: ${test.name} - ${result}`, "success");
+        } catch (error) {
+          itemEl.className = "test-item fail";
+          statusEl.className = "test-status fail";
+          statusEl.textContent = "❌";
+          detailsEl.innerHTML = `<span class="test-error">${error.message}</span>`;
+          testResults.failed++;
+          log(`❌ FAIL: ${test.name} - ${error.message}`, "error");
+        }
+
+        updateSummary();
+      }
+
+      async function runTestSuite(containerId, tests) {
+        for (let i = 0; i < tests.length; i++) {
+          await runTest(containerId, i, tests[i]);
+        }
+      }
+
+      async function runPublicTests() {
+        resetTests();
+        startTime = Date.now();
+        testResults.total = publicTests.length;
+        log("🚀 Starting Public API Tests...");
+        await runTestSuite("publicTests", publicTests);
+        log(
+          `✨ Public tests complete. ${testResults.passed}/${testResults.total} passed.`
+        );
+      }
+
+      async function runAdminTests() {
+        if (!getToken()) {
+          showToast("Please login first!", "error");
+          return;
+        }
+        resetTests();
+        startTime = Date.now();
+        testResults.total = adminTests.length;
+        log("🚀 Starting Admin API Tests...");
+        await runTestSuite("adminTests", adminTests);
+        log(
+          `✨ Admin tests complete. ${testResults.passed}/${testResults.total} passed.`
+        );
+      }
+
+      async function runAllTests() {
+        resetTests();
+        startTime = Date.now();
+        testResults.total = publicTests.length + adminTests.length;
+
+        log("🚀 Starting All Tests...");
+
+        log("--- Public API Tests ---");
+        await runTestSuite("publicTests", publicTests);
+
+        if (getToken()) {
+          log("--- Admin API Tests ---");
+          await runTestSuite("adminTests", adminTests);
+        } else {
+          log("⚠️ Skipping Admin tests - not authenticated", "error");
+          // Mark admin tests as skipped
+          adminTests.forEach((_, i) => {
+            const itemEl = document.getElementById(`adminTests_${i}`);
+            const statusEl = document.getElementById(`adminTests_${i}_status`);
+            const detailsEl = document.getElementById(
+              `adminTests_${i}_details`
+            );
+            itemEl.className = "test-item fail";
+            statusEl.className = "test-status fail";
+            statusEl.textContent = "⏭️";
+            detailsEl.textContent = "Skipped - not authenticated";
+            testResults.failed++;
+          });
+          updateSummary();
+        }
+
+        log(
+          `✨ All tests complete. ${testResults.passed}/${testResults.total} passed.`
+        );
+      }
+
+      function resetTests() {
+        testResults = { passed: 0, failed: 0, total: 0 };
+        startTime = 0;
+        document.getElementById("testLog").innerHTML = "";
+        initTestUI();
+        updateSummary();
+      }
+
+      // Init
+      initTestUI();
+    </script>
+  </body>
+</html>

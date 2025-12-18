@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Login - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Testing</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="../client/catalog.html">Client</a>
+          <a href="login.html" class="active">Login</a>
+          <a href="dashboard.html">Dashboard</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="grid grid-2">
+        <!-- Login Form -->
+        <div class="card">
+          <h2 class="card-title">🔐 Admin Login</h2>
+          <p class="text-muted mb-3">
+            Test POST /admin/login (uses username, NOT email)
+          </p>
+
+          <form id="loginForm">
+            <div class="form-group">
+              <label>username *</label>
+              <input type="text" name="username" placeholder="admin" required />
+            </div>
+            <div class="form-group">
+              <label>password *</label>
+              <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                required
+              />
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Login</button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillLoginSample()"
+              >
+                Sample Data
+              </button>
+            </div>
+          </form>
+
+          <div id="loginResult" class="mt-3"></div>
+        </div>
+
+        <!-- Setup Form -->
+        <div class="card">
+          <h2 class="card-title">🆕 Admin Setup</h2>
+          <p class="text-muted mb-3">
+            Test POST /admin/setup (first admin only)
+          </p>
+
+          <form id="setupForm">
+            <div class="form-group">
+              <label>username * (min 3 chars)</label>
+              <input
+                type="text"
+                name="username"
+                placeholder="admin"
+                minlength="3"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>password * (min 6 chars)</label>
+              <input
+                type="password"
+                name="password"
+                placeholder="Password123"
+                minlength="6"
+                required
+              />
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">
+                Create Admin
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillSetupSample()"
+              >
+                Sample Data
+              </button>
+            </div>
+          </form>
+
+          <div id="setupResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- Current Auth Status -->
+      <div class="card">
+        <h3 class="card-title">🔑 Authentication Status</h3>
+        <p>Token: <span id="tokenStatus"></span></p>
+        <div class="btn-group mt-3">
+          <button class="btn btn-secondary" onclick="testAuth()">
+            Test Auth (GET /admin/me)
+          </button>
+          <button
+            class="btn btn-danger"
+            onclick="clearToken(); updateTokenStatus();"
+          >
+            Clear Token
+          </button>
+        </div>
+        <div id="authResult" class="mt-3"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      function updateTokenStatus() {
+        const token = getToken();
+        document.getElementById("tokenStatus").innerHTML = token
+          ? "<code>" + token.substring(0, 30) + "...</code>"
+          : '<span class="text-muted">Not set</span>';
+      }
+      updateTokenStatus();
+
+      // Login form
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          // Match adminLoginSchema: username, password
+          const data = {
+            username: form.username.value.trim(),
+            password: form.password.value,
+          };
+
+          console.log("=== LOGIN REQUEST ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("loginResult");
+          const response = await AdminAPI.login(data.username, data.password);
+          displayResponse("loginResult", response);
+
+          if (response.ok && response.data?.data?.token) {
+            setToken(response.data.data.token);
+            updateTokenStatus();
+            showToast("Login successful!", "success");
+          }
+        });
+
+      // Setup form
+      document
+        .getElementById("setupForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          // Match adminCreateSchema: username (min 3), password (min 6)
+          const data = {
+            username: form.username.value.trim(),
+            password: form.password.value,
+          };
+
+          console.log("=== SETUP REQUEST ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("setupResult");
+          const response = await AdminAPI.setup(data.username, data.password);
+          displayResponse("setupResult", response);
+
+          if (response.ok) {
+            showToast("Admin created! Now login.", "success");
+          }
+        });
+
+      async function testAuth() {
+        showLoading("authResult");
+        const response = await AdminAPI.getMe();
+        displayResponse("authResult", response);
+
+        if (response.ok) {
+          showToast("Authentication valid!", "success");
+        }
+      }
+
+      function fillLoginSample() {
+        const form = document.getElementById("loginForm");
+        form.username.value = "admin";
+        form.password.value = "admin123";
+      }
+
+      function fillSetupSample() {
+        const form = document.getElementById("setupForm");
+        form.username.value = "admin";
+        form.password.value = "admin123";
+      }
+    </script>
+  </body>
+</html>

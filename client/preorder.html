@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preorder - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Testing</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="catalog.html">Catalog</a>
+          <a href="request.html">Request</a>
+          <a href="preorder.html" class="active">Preorder</a>
+          <a href="calculator.html">Calculator</a>
+          <a href="tracking.html">Tracking</a>
+          <a href="chatbot.html">Chatbot</a>
+          <a href="../admin/login.html">Admin</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">🛒 Submit Preorder</h2>
+        <p class="text-muted mb-3">
+          Test POST /preorders endpoint. Preorder an existing product from the
+          catalog.
+        </p>
+
+        <form id="preorderForm">
+          <!-- Customer Info -->
+          <h4 class="mb-2">Customer Information</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>customer_name *</label>
+              <input
+                type="text"
+                name="customer_name"
+                placeholder="Nama lengkap"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>customer_phone *</label>
+              <input
+                type="text"
+                name="customer_phone"
+                placeholder="08123456789"
+                required
+              />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>customer_email (optional)</label>
+              <input
+                type="email"
+                name="customer_email"
+                placeholder="email@example.com"
+              />
+            </div>
+            <div class="form-group">
+              <label>id_line (optional)</label>
+              <input type="text" name="id_line" placeholder="ID Line" />
+            </div>
+          </div>
+
+          <!-- Product Info -->
+          <h4 class="mt-3 mb-2">Product Information</h4>
+          <div class="form-group">
+            <label>product_id *</label>
+            <select
+              name="product_id"
+              id="productSelect"
+              required
+              onchange="updatePrice()"
+            >
+              <option value="">Loading products...</option>
+            </select>
+          </div>
+
+          <!-- Price Display -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>Harga Satuan</label>
+              <input type="text" id="unitPrice" readonly value="-" />
+            </div>
+            <div class="form-group">
+              <label>quantity *</label>
+              <input
+                type="number"
+                name="quantity"
+                id="quantityInput"
+                value="1"
+                min="1"
+                required
+                onchange="updatePrice()"
+                oninput="updatePrice()"
+              />
+            </div>
+          </div>
+
+          <!-- Total Price -->
+          <div class="form-group">
+            <label>💰 Total Bayar (final_price) *</label>
+            <input type="text" id="totalPriceDisplay" readonly value="-" />
+            <input
+              type="hidden"
+              name="final_price"
+              id="finalPriceInput"
+              value="0"
+            />
+            <small class="text-muted"
+              >Harga otomatis dihitung dari harga satuan × quantity</small
+            >
+          </div>
+
+          <div class="form-group">
+            <label>notes (optional)</label>
+            <textarea name="notes" placeholder="Catatan tambahan"></textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              Submit Preorder
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="fillSampleData()"
+            >
+              Fill Sample Data
+            </button>
+            <button type="reset" class="btn btn-secondary">Clear Form</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📤 API Response</h3>
+        <div id="responseContainer">
+          <p class="text-muted">Submit form to see response</p>
+        </div>
+      </div>
+
+      <div class="card" id="trackingCard" style="display: none">
+        <h3 class="card-title">🎫 Your Preorder Details</h3>
+        <p>Preorder submitted! Your tracking code:</p>
+        <p><code id="trackingCode" style="font-size: 1.5rem"></code></p>
+        <p class="text-muted">
+          Status: <span id="orderStatus" class="badge badge-pending">NEW</span>
+        </p>
+        <button class="btn btn-primary mt-2" onclick="goToTracking()">
+          Track Order
+        </button>
+      </div>
+
+      <!-- Available Products -->
+      <div class="card">
+        <h3 class="card-title">📦 Available Products for Preorder</h3>
+        <button class="btn btn-secondary mb-3" onclick="loadProducts()">
+          Reload Products
+        </button>
+        <div id="productsList"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      let products = [];
+      let selectedProduct = null;
+
+      // Update price display when product or quantity changes
+      function updatePrice() {
+        const select = document.getElementById("productSelect");
+        const quantityInput = document.getElementById("quantityInput");
+        const unitPriceDisplay = document.getElementById("unitPrice");
+        const totalPriceDisplay = document.getElementById("totalPriceDisplay");
+        const finalPriceInput = document.getElementById("finalPriceInput");
+
+        const productId = select.value;
+        const quantity = parseInt(quantityInput.value) || 1;
+
+        selectedProduct = products.find((p) => p.id === productId);
+
+        if (selectedProduct) {
+          const unitPrice = selectedProduct.price;
+          const totalPrice = unitPrice * quantity;
+
+          unitPriceDisplay.value = formatCurrency(unitPrice);
+          totalPriceDisplay.value = formatCurrency(totalPrice);
+          finalPriceInput.value = totalPrice;
+        } else {
+          unitPriceDisplay.value = "-";
+          totalPriceDisplay.value = "-";
+          finalPriceInput.value = "0";
+        }
+      }
+
+      async function loadProducts() {
+        showLoading("productsList");
+        const response = await ClientAPI.getProducts();
+
+        if (response.ok && response.data?.data) {
+          const allProducts = response.data.data;
+          // Filter only preorder products for dropdown
+          products = allProducts.filter((p) => p.status === "preorder");
+
+          // Update product select - only preorder products
+          const select = document.getElementById("productSelect");
+          select.innerHTML = '<option value="">Select a product</option>';
+          if (products.length === 0) {
+            select.innerHTML =
+              '<option value="">No preorder products available</option>';
+          } else {
+            products.forEach((p) => {
+              const opt = document.createElement("option");
+              opt.value = p.id;
+              opt.textContent = `${p.name} - ${formatCurrency(p.price)}`;
+              select.appendChild(opt);
+            });
+          }
+
+          // Show only preorder products table
+          if (products.length > 0) {
+            document.getElementById("productsList").innerHTML = createTable(
+              ["Image", "Name", "Price", "Status", "Actions"],
+              products.map((p) => [
+                p.images && p.images.length > 0
+                  ? `<img src="${p.images[0]}" alt="${p.name}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">`
+                  : '<span class="text-muted">No img</span>',
+                p.name,
+                formatCurrency(p.price),
+                createStatusBadge(p.status),
+                '<button class="btn btn-primary btn-sm" onclick="selectProduct(\'' +
+                  p.id +
+                  "')\">Select</button>",
+              ])
+            );
+          } else {
+            document.getElementById("productsList").innerHTML =
+              '<p class="text-muted">No preorder products available. Products must have status "preorder" to appear here.</p>';
+          }
+        } else {
+          displayResponse("productsList", response);
+        }
+      }
+
+      function selectProduct(id) {
+        document.getElementById("productSelect").value = id;
+        document
+          .getElementById("preorderForm")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      document
+        .getElementById("preorderForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const form = e.target;
+          const finalPrice =
+            parseInt(document.getElementById("finalPriceInput").value) || 0;
+
+          if (finalPrice <= 0) {
+            showToast("Please select a product first", "error");
+            return;
+          }
+
+          const data = {
+            product_id: form.product_id.value,
+            customer_name: form.customer_name.value.trim(),
+            customer_phone: form.customer_phone.value.trim(),
+            quantity:
+              parseInt(document.getElementById("quantityInput").value) || 1,
+            final_price: finalPrice,
+          };
+
+          // Optional fields
+          if (form.customer_email.value.trim()) {
+            data.customer_email = form.customer_email.value.trim();
+          }
+          if (form.id_line.value.trim()) {
+            data.id_line = form.id_line.value.trim();
+          }
+          if (form.notes.value.trim()) {
+            data.notes = form.notes.value.trim();
+          }
+
+          console.log("=== PREORDER REQUEST BODY ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("responseContainer");
+          const response = await ClientAPI.submitPreorder(data);
+          displayResponse("responseContainer", response);
+
+          if (response.ok && response.data?.data) {
+            const preorder = response.data.data;
+            if (preorder.tracking_code) {
+              document.getElementById("trackingCode").textContent =
+                preorder.tracking_code;
+            } else {
+              document.getElementById("trackingCode").textContent =
+                "Will be assigned";
+            }
+            document.getElementById("orderStatus").textContent =
+              preorder.status || "NEW";
+            document.getElementById("trackingCard").style.display = "block";
+
+            // Show total price in success message
+            showToast(
+              `Preorder submitted! Total: ${formatCurrency(finalPrice)}`,
+              "success"
+            );
+          }
+        });
+
+      function fillSampleData() {
+        const form = document.getElementById("preorderForm");
+        form.customer_name.value = "Fariz Test";
+        form.customer_phone.value = "08123456789";
+        form.customer_email.value = "fariz@test.com";
+        form.id_line.value = "fariz_line";
+        document.getElementById("quantityInput").value = "2";
+        form.notes.value = "Tolong segera diproses ya";
+
+        // Select first product if available
+        if (products.length > 0) {
+          form.product_id.value = products[0].id;
+          updatePrice(); // Update price display
+        }
+      }
+
+      function goToTracking() {
+        const code = document.getElementById("trackingCode").textContent;
+        if (code && code !== "Will be assigned") {
+          window.location.href = "tracking.html?code=" + code;
+        } else {
+          showToast("No tracking code assigned yet", "error");
+        }
+      }
+
+      loadProducts();
+    </script>
+  </body>
+</html>

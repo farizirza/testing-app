@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kurs Settings - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html" class="active">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">💱 Kurs Settings Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+        <p class="text-muted">
+          Manage kurs settings for price calculations. Two types available:
+          <strong>yuba</strong> and <strong>barang</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Current Settings -->
+        <div class="card">
+          <h3 class="card-title">📊 Current Kurs Settings</h3>
+          <p class="text-muted mb-3">GET /kurs (Public)</p>
+          <button class="btn btn-primary mb-3" onclick="loadKurs()">
+            Reload Settings
+          </button>
+          <div id="currentKurs">
+            <p class="text-muted">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Update Settings -->
+        <div class="card">
+          <h3 class="card-title">✏️ Update Kurs Settings</h3>
+          <p class="text-muted mb-3">PUT /admin/kurs/:type</p>
+
+          <form id="kursForm">
+            <div class="form-group">
+              <label>kurs_type * (Type to update)</label>
+              <select name="kurs_type" required>
+                <option value="yuba">Yuba</option>
+                <option value="barang">Barang</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label
+                >value * (New kurs value, e.g., 12.5 for ₩1 = Rp12.5)</label
+              >
+              <input
+                type="number"
+                name="value"
+                placeholder="12.5"
+                step="0.01"
+                min="0.01"
+                required
+              />
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Update Kurs</button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillDefaultYuba()"
+              >
+                Default Yuba
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillDefaultBarang()"
+              >
+                Default Barang
+              </button>
+            </div>
+          </form>
+          <div id="updateResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- Calculator Test -->
+      <div class="card">
+        <h3 class="card-title">🧮 Test Calculator</h3>
+        <p class="text-muted mb-3">POST /kurs/calculate (Public endpoint)</p>
+
+        <form id="calculatorForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>harga_won * (Price in Korean Won)</label>
+              <input
+                type="number"
+                name="harga_won"
+                placeholder="29000"
+                min="1"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>kurs_type (optional, default: yuba)</label>
+              <select name="kurs_type">
+                <option value="yuba">Yuba</option>
+                <option value="barang">Barang</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">Calculate</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="fillSampleCalc()"
+            >
+              Sample Data
+            </button>
+          </div>
+        </form>
+        <div id="calcResult" class="mt-3"></div>
+      </div>
+
+      <!-- Calculation Breakdown -->
+      <div class="card" id="breakdownCard" style="display: none">
+        <h3 class="card-title">📝 Calculation Result</h3>
+        <div id="breakdown"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      async function loadKurs() {
+        showLoading("currentKurs");
+        const response = await ClientAPI.getKurs();
+
+        if (response.ok && response.data?.data) {
+          const kursList = response.data.data;
+          let html =
+            '<table class="data-table"><thead><tr><th>Type</th><th>Value</th><th>Updated</th></tr></thead><tbody>';
+
+          kursList.forEach((k) => {
+            html += `
+              <tr>
+                <td><strong>${k.kurs_type}</strong></td>
+                <td>₩1 = Rp${k.value}</td>
+                <td>${formatDate(k.updated_at)}</td>
+              </tr>
+            `;
+          });
+
+          html += "</tbody></table>";
+          document.getElementById("currentKurs").innerHTML = html;
+        } else {
+          displayResponse("currentKurs", response);
+        }
+      }
+
+      // Update kurs form
+      document
+        .getElementById("kursForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          const kursType = form.kurs_type.value;
+          const value = parseFloat(form.value.value);
+
+          console.log("=== UPDATE KURS SETTINGS ===");
+          console.log(`Type: ${kursType}, Value: ${value}`);
+
+          showLoading("updateResult");
+          const response = await AdminAPI.updateKurs(kursType, value);
+          displayResponse("updateResult", response);
+
+          if (response.ok) {
+            showToast(`Kurs ${kursType} updated to ${value}!`, "success");
+            loadKurs();
+          }
+        });
+
+      // Calculator form
+      document
+        .getElementById("calculatorForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          const data = {
+            harga_won: parseInt(form.harga_won.value),
+            kurs_type: form.kurs_type.value,
+          };
+
+          console.log("=== CALCULATE PRICE ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("calcResult");
+          const response = await ClientAPI.calculate(data);
+          displayResponse("calcResult", response);
+
+          if (response.ok && response.data?.data) {
+            const r = response.data.data;
+            document.getElementById("breakdownCard").style.display = "block";
+            document.getElementById("breakdown").innerHTML = `
+              <table class="data-table">
+                <tbody>
+                  <tr>
+                    <td>Harga Won</td>
+                    <td>₩${r.harga_won.toLocaleString()}</td>
+                  </tr>
+                  <tr>
+                    <td>Kurs Type</td>
+                    <td>${r.kurs_type}</td>
+                  </tr>
+                  <tr>
+                    <td>Kurs Rate</td>
+                    <td>₩1 = Rp${r.kurs_used}</td>
+                  </tr>
+                  <tr style="background: var(--success); color: white;">
+                    <td><strong>HARGA RUPIAH</strong></td>
+                    <td><strong>${formatCurrency(r.harga_rupiah)}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="text-muted mt-2">
+                Formula: ₩${r.harga_won.toLocaleString()} × ${
+              r.kurs_used
+            } = ${formatCurrency(r.harga_rupiah)}
+              </p>
+            `;
+          } else {
+            document.getElementById("breakdownCard").style.display = "none";
+          }
+        });
+
+      function fillDefaultYuba() {
+        const form = document.getElementById("kursForm");
+        form.kurs_type.value = "yuba";
+        form.value.value = "12.5";
+      }
+
+      function fillDefaultBarang() {
+        const form = document.getElementById("kursForm");
+        form.kurs_type.value = "barang";
+        form.value.value = "170";
+      }
+
+      function fillSampleCalc() {
+        const form = document.getElementById("calculatorForm");
+        form.harga_won.value = "29000";
+        form.kurs_type.value = "yuba";
+      }
+
+      loadKurs();
+    </script>
+  </body>
+</html>

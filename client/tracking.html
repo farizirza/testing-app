@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Order Tracking - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Testing</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="catalog.html">Catalog</a>
+          <a href="request.html">Request</a>
+          <a href="preorder.html">Preorder</a>
+          <a href="calculator.html">Calculator</a>
+          <a href="tracking.html" class="active">Tracking</a>
+          <a href="chatbot.html">Chatbot</a>
+          <a href="../admin/login.html">Admin</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">📍 Track Your Order</h2>
+        <p class="text-muted mb-3">
+          Enter your tracking code to check order status
+        </p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tracking Code</label>
+            <input
+              type="text"
+              id="trackingCode"
+              placeholder="e.g., JTP-XXXXXX"
+              style="text-transform: uppercase"
+            />
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="trackOrder()">
+              Track Order
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📤 API Response</h3>
+        <div id="responseContainer">
+          <p class="text-muted">Enter tracking code to see response</p>
+        </div>
+      </div>
+
+      <div class="card" id="orderDetails" style="display: none">
+        <h3 class="card-title">📋 Order Details</h3>
+        <div id="orderInfo"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      // Check URL params
+      const params = new URLSearchParams(window.location.search);
+      const codeFromUrl = params.get("code");
+      if (codeFromUrl) {
+        document.getElementById("trackingCode").value = codeFromUrl;
+        trackOrder();
+      }
+
+      async function trackOrder() {
+        const code = document
+          .getElementById("trackingCode")
+          .value.trim()
+          .toUpperCase();
+        if (!code) {
+          showToast("Please enter tracking code", "error");
+          return;
+        }
+
+        showLoading("responseContainer");
+        document.getElementById("orderDetails").style.display = "none";
+
+        const response = await ClientAPI.trackOrder(code);
+        displayResponse("responseContainer", response);
+
+        if (response.ok && response.data?.data) {
+          renderOrderDetails(response.data.data);
+        }
+      }
+
+      function renderOrderDetails(order) {
+        document.getElementById("orderDetails").style.display = "block";
+
+        // TrackingInfo only has: tracking_code, current_status, status_history, last_update, notes, estimate
+        // No customer details for privacy reasons
+        document.getElementById("orderInfo").innerHTML = `
+        <div class="grid grid-2">
+          <div>
+            <p><strong>Tracking Code:</strong> <code>${
+              order.tracking_code
+            }</code></p>
+            <p><strong>Last Update:</strong> ${formatDate(
+              order.last_update
+            )}</p>
+            ${
+              order.estimate
+                ? "<p><strong>Estimate:</strong> " + order.estimate + "</p>"
+                : ""
+            }
+          </div>
+          <div>
+            <p><strong>Current Status:</strong> ${createStatusBadge(
+              order.current_status
+            )}</p>
+            ${
+              order.notes
+                ? "<p><strong>Notes:</strong> " + order.notes + "</p>"
+                : ""
+            }
+          </div>
+        </div>
+      `;
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Product Types - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html" class="active">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">📦 Product Types Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+        <p class="text-muted">
+          Manage product types (e.g., Album, Photocard, Lightstick, etc.)
+        </p>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Create Product Type -->
+        <div class="card">
+          <h3 class="card-title">➕ Create Product Type</h3>
+          <p class="text-muted mb-3">POST /admin/product-types</p>
+
+          <form id="createForm">
+            <div class="form-group">
+              <label>name *</label>
+              <input
+                type="text"
+                name="name"
+                placeholder="Product type name (e.g., Album)"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>description (optional)</label>
+              <textarea
+                name="description"
+                placeholder="Description of the product type"
+              ></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Create</button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillCreateSample()"
+              >
+                Sample
+              </button>
+            </div>
+          </form>
+          <div id="createResult" class="mt-3"></div>
+        </div>
+
+        <!-- Update/Delete Product Type -->
+        <div class="card">
+          <h3 class="card-title">✏️ Update Product Type</h3>
+          <p class="text-muted mb-3">PUT /admin/product-types/:id</p>
+
+          <form id="updateForm">
+            <div class="form-group">
+              <label>Product Type ID *</label>
+              <input type="text" name="id" placeholder="UUID" required />
+            </div>
+            <div class="form-group">
+              <label>name</label>
+              <input type="text" name="name" placeholder="New name" />
+            </div>
+            <div class="form-group">
+              <label>description</label>
+              <textarea
+                name="description"
+                placeholder="New description"
+              ></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Update</button>
+              <button
+                type="button"
+                class="btn btn-danger"
+                onclick="deleteProductType()"
+              >
+                Delete
+              </button>
+            </div>
+          </form>
+          <div id="updateResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- List Product Types -->
+      <div class="card">
+        <h3 class="card-title">📋 All Product Types</h3>
+        <button class="btn btn-primary mb-3" onclick="loadProductTypes()">
+          Load Product Types
+        </button>
+        <div id="productTypesList"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      // Create form
+      document
+        .getElementById("createForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          const data = {
+            name: form.name.value.trim(),
+          };
+
+          if (form.description.value.trim()) {
+            data.description = form.description.value.trim();
+          }
+
+          console.log("=== CREATE PRODUCT TYPE ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("createResult");
+          const response = await AdminAPI.createProductType(data);
+          displayResponse("createResult", response);
+
+          if (response.ok) {
+            form.reset();
+            showToast("Product Type created!", "success");
+            loadProductTypes();
+          }
+        });
+
+      // Update form
+      document
+        .getElementById("updateForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {};
+          if (form.name.value.trim()) data.name = form.name.value.trim();
+          if (form.description.value.trim())
+            data.description = form.description.value.trim();
+
+          if (Object.keys(data).length === 0) {
+            showToast("Nothing to update", "error");
+            return;
+          }
+
+          console.log("=== UPDATE PRODUCT TYPE ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("updateResult");
+          const response = await AdminAPI.updateProductType(id, data);
+          displayResponse("updateResult", response);
+
+          if (response.ok) {
+            showToast("Product Type updated!", "success");
+            loadProductTypes();
+          }
+        });
+
+      async function deleteProductType() {
+        const id = document.getElementById("updateForm").id.value.trim();
+        if (!id) {
+          showToast("Enter product type ID", "error");
+          return;
+        }
+
+        if (!confirm("Delete this product type?")) return;
+
+        showLoading("updateResult");
+        const response = await AdminAPI.deleteProductType(id);
+        displayResponse("updateResult", response);
+
+        if (response.ok) {
+          showToast("Product Type deleted!", "success");
+          document.getElementById("updateForm").reset();
+          loadProductTypes();
+        }
+      }
+
+      async function loadProductTypes() {
+        showLoading("productTypesList");
+        const response = await ClientAPI.getProductTypes();
+
+        if (response.ok && response.data?.data) {
+          const types = response.data.data;
+          if (types.length > 0) {
+            document.getElementById("productTypesList").innerHTML = createTable(
+              ["ID", "Name", "Description", "Actions"],
+              types.map((t) => [
+                "<code onclick=\"copyToClipboard('" +
+                  t.id +
+                  '\')" style="cursor:pointer">' +
+                  t.id.substring(0, 8) +
+                  "...</code>",
+                t.name,
+                t.description || "-",
+                '<button class="btn btn-secondary btn-sm" onclick="selectForUpdate(\'' +
+                  t.id +
+                  "', '" +
+                  t.name.replace(/'/g, "\\'") +
+                  "', '" +
+                  (t.description || "").replace(/'/g, "\\'") +
+                  "')\">Edit</button>",
+              ])
+            );
+          } else {
+            document.getElementById("productTypesList").innerHTML =
+              '<p class="text-muted">No product types found</p>';
+          }
+        } else {
+          displayResponse("productTypesList", response);
+        }
+      }
+
+      function selectForUpdate(id, name, description) {
+        const form = document.getElementById("updateForm");
+        form.id.value = id;
+        form.name.value = name;
+        form.description.value = description;
+        form.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function copyToClipboard(text) {
+        navigator.clipboard.writeText(text);
+        showToast("ID copied!", "success");
+      }
+
+      function fillCreateSample() {
+        const form = document.getElementById("createForm");
+        const samples = [
+          { name: "Album", description: "Physical music albums" },
+          { name: "Photocard", description: "Collectible photocards" },
+          { name: "Lightstick", description: "Official fan lightsticks" },
+          {
+            name: "Merchandise",
+            description: "Other official merchandise items",
+          },
+          {
+            name: "Magazine",
+            description: "Magazines featuring artists/idols",
+          },
+        ];
+        const sample = samples[Math.floor(Math.random() * samples.length)];
+        form.name.value = sample.name;
+        form.description.value = sample.description;
+      }
+
+      loadProductTypes();
+    </script>
+  </body>
+</html>

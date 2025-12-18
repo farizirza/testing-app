@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html" class="active">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">🛍️ Products Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+      </div>
+
+      <!-- Create Product -->
+      <div class="card">
+        <h3 class="card-title">➕ Create Product</h3>
+        <p class="text-muted mb-3">
+          POST /admin/products - matches createProductSchema
+        </p>
+
+        <form id="createForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>name *</label>
+              <input
+                type="text"
+                name="name"
+                placeholder="Product name"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>price *</label>
+              <input
+                type="number"
+                name="price"
+                placeholder="150000"
+                min="0"
+                required
+              />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>description *</label>
+            <textarea
+              name="description"
+              placeholder="Product description"
+              required
+            ></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>category_id *</label>
+              <select name="category_id" id="categorySelect" required>
+                <option value="">Select category</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>status *</label>
+              <select name="status" required>
+                <option value="available">available</option>
+                <option value="preorder">preorder</option>
+                <option value="unavailable">unavailable</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>product_type_id (optional)</label>
+            <select name="product_type_id" id="productTypeSelect">
+              <option value="">Select product type (optional)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>images * (Upload product images)</label>
+            <input type="hidden" name="images" id="createImagesInput" />
+            <input
+              type="file"
+              id="createImageFiles"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              multiple
+              style="display: none"
+            />
+            <div class="upload-area">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="document.getElementById('createImageFiles').click()"
+              >
+                📷 Upload from this device
+              </button>
+              <span id="createUploadStatus" class="text-muted ml-2"></span>
+            </div>
+            <div id="createImagePreviews" class="image-preview-grid mt-2"></div>
+            <small class="text-muted"
+              >You can select multiple images. Max 5MB each.</small
+            >
+          </div>
+          <div class="form-group">
+            <label>shopee_url *</label>
+            <input
+              type="url"
+              name="shopee_url"
+              placeholder="https://shopee.co.id/product/..."
+              required
+            />
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              Create Product
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="fillCreateSample()"
+            >
+              Sample Data
+            </button>
+          </div>
+        </form>
+        <div id="createResult" class="mt-3"></div>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Update Product -->
+        <div class="card">
+          <h3 class="card-title">✏️ Update Product</h3>
+          <p class="text-muted mb-3">PUT /admin/products/:id</p>
+
+          <form id="updateForm">
+            <div class="form-group">
+              <label>Product ID *</label>
+              <input type="text" name="id" placeholder="UUID" required />
+            </div>
+            <div class="form-group">
+              <label>name</label>
+              <input type="text" name="name" placeholder="New name" />
+            </div>
+            <div class="form-group">
+              <label>price</label>
+              <input type="number" name="price" placeholder="New price" />
+            </div>
+            <div class="form-group">
+              <label>description</label>
+              <textarea
+                name="description"
+                placeholder="New description"
+              ></textarea>
+            </div>
+            <div class="form-group">
+              <label>status</label>
+              <select name="status">
+                <option value="">-- Keep current --</option>
+                <option value="available">available</option>
+                <option value="preorder">preorder</option>
+                <option value="unavailable">unavailable</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>images (Upload new images)</label>
+              <input type="hidden" name="images" id="updateImagesInput" />
+              <input
+                type="file"
+                id="updateImageFiles"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                style="display: none"
+              />
+              <div class="upload-area">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  onclick="document.getElementById('updateImageFiles').click()"
+                >
+                  📷 Upload from this device
+                </button>
+                <span id="updateUploadStatus" class="text-muted ml-2"></span>
+              </div>
+              <div
+                id="updateImagePreviews"
+                class="image-preview-grid mt-2"
+              ></div>
+            </div>
+            <div class="form-group">
+              <label>shopee_url</label>
+              <input type="url" name="shopee_url" placeholder="https://..." />
+            </div>
+            <button type="submit" class="btn btn-primary">Update</button>
+          </form>
+          <div id="updateResult" class="mt-3"></div>
+        </div>
+
+        <!-- Delete Product -->
+        <div class="card">
+          <h3 class="card-title">🗑️ Delete Product</h3>
+          <p class="text-muted mb-3">DELETE /admin/products/:id</p>
+          <div class="form-group">
+            <label>Product ID</label>
+            <input type="text" id="deleteId" placeholder="UUID" />
+          </div>
+          <button class="btn btn-danger" onclick="deleteProduct()">
+            Delete Product
+          </button>
+          <div id="deleteResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- List Products -->
+      <div class="card">
+        <h3 class="card-title">📋 All Products</h3>
+        <button class="btn btn-primary mb-3" onclick="loadProducts()">
+          Load Products
+        </button>
+        <div id="productsList"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      // Uploaded image URLs storage
+      let createImageUrls = [];
+      let updateImageUrls = [];
+
+      // Load categories for dropdown
+      async function loadCategoryOptions() {
+        const response = await ClientAPI.getCategories();
+        if (response.ok && response.data?.data) {
+          const select = document.getElementById("categorySelect");
+          response.data.data.forEach((c) => {
+            const opt = document.createElement("option");
+            opt.value = c.id;
+            opt.textContent = c.name;
+            select.appendChild(opt);
+          });
+        }
+      }
+
+      // Load product types for dropdown
+      async function loadProductTypeOptions() {
+        const response = await ClientAPI.getProductTypes();
+        if (response.ok && response.data?.data) {
+          const select = document.getElementById("productTypeSelect");
+          response.data.data.forEach((pt) => {
+            const opt = document.createElement("option");
+            opt.value = pt.id;
+            opt.textContent = pt.name;
+            select.appendChild(opt);
+          });
+        }
+      }
+
+      loadCategoryOptions();
+      loadProductTypeOptions();
+
+      // Handle file uploads for Create form
+      document
+        .getElementById("createImageFiles")
+        .addEventListener("change", async (e) => {
+          await handleImageUpload(e.target.files, "create");
+        });
+
+      // Handle file uploads for Update form
+      document
+        .getElementById("updateImageFiles")
+        .addEventListener("change", async (e) => {
+          await handleImageUpload(e.target.files, "update");
+        });
+
+      async function handleImageUpload(files, formType) {
+        if (!files || files.length === 0) return;
+
+        const statusEl = document.getElementById(formType + "UploadStatus");
+        const previewsEl = document.getElementById(formType + "ImagePreviews");
+        const urls = formType === "create" ? createImageUrls : updateImageUrls;
+
+        statusEl.textContent = `Uploading ${files.length} image(s)...`;
+        statusEl.style.color = "var(--warning)";
+
+        let successCount = 0;
+        let failCount = 0;
+
+        for (const file of files) {
+          if (file.size > 5 * 1024 * 1024) {
+            showToast(`${file.name} exceeds 5MB limit`, "error");
+            failCount++;
+            continue;
+          }
+
+          const response = await AdminAPI.uploadProductImage(file);
+
+          if (response.ok && response.data?.data?.url) {
+            const imageUrl = response.data.data.url;
+            urls.push(imageUrl);
+            successCount++;
+
+            // Add preview
+            const previewDiv = document.createElement("div");
+            previewDiv.className = "image-preview-item";
+            previewDiv.innerHTML = `
+              <img src="${imageUrl}" alt="Preview" />
+              <button type="button" class="remove-btn" onclick="removeImage('${formType}', '${imageUrl}')">&times;</button>
+            `;
+            previewsEl.appendChild(previewDiv);
+          } else {
+            failCount++;
+            console.error("Upload failed:", response.data?.message);
+          }
+        }
+
+        // Update hidden input
+        document.getElementById(formType + "ImagesInput").value =
+          JSON.stringify(urls);
+
+        if (successCount > 0 && failCount === 0) {
+          statusEl.textContent = `✓ ${successCount} image(s) uploaded`;
+          statusEl.style.color = "var(--success)";
+        } else if (successCount > 0 && failCount > 0) {
+          statusEl.textContent = `✓ ${successCount} uploaded, ${failCount} failed`;
+          statusEl.style.color = "var(--warning)";
+        } else {
+          statusEl.textContent = `Upload failed. Check console for details.`;
+          statusEl.style.color = "var(--error)";
+        }
+      }
+
+      function removeImage(formType, url) {
+        const urls = formType === "create" ? createImageUrls : updateImageUrls;
+        const index = urls.indexOf(url);
+        if (index > -1) {
+          urls.splice(index, 1);
+        }
+        document.getElementById(formType + "ImagesInput").value =
+          JSON.stringify(urls);
+
+        // Remove preview
+        const previewsEl = document.getElementById(formType + "ImagePreviews");
+        previewsEl.innerHTML = "";
+        urls.forEach((u) => {
+          const previewDiv = document.createElement("div");
+          previewDiv.className = "image-preview-item";
+          previewDiv.innerHTML = `
+            <img src="${u}" alt="Preview" />
+            <button type="button" class="remove-btn" onclick="removeImage('${formType}', '${u}')">&times;</button>
+          `;
+          previewsEl.appendChild(previewDiv);
+        });
+
+        const statusEl = document.getElementById(formType + "UploadStatus");
+        statusEl.textContent =
+          urls.length > 0 ? `${urls.length} image(s) selected` : "";
+      }
+
+      // Create form - matches createProductSchema EXACTLY
+      document
+        .getElementById("createForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          if (createImageUrls.length === 0) {
+            showToast("Please upload at least one image", "error");
+            return;
+          }
+
+          const data = {
+            name: form.name.value.trim(),
+            description: form.description.value.trim(),
+            images: createImageUrls,
+            price: parseInt(form.price.value),
+            status: form.status.value,
+          };
+
+          // Optional fields
+          if (form.category_id.value) {
+            data.category_id = form.category_id.value;
+          }
+          if (form.product_type_id.value) {
+            data.product_type_id = form.product_type_id.value;
+          }
+          if (form.shopee_url.value.trim()) {
+            data.shopee_url = form.shopee_url.value.trim();
+          }
+
+          console.log("=== CREATE PRODUCT ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("createResult");
+          const response = await AdminAPI.createProduct(data);
+          displayResponse("createResult", response);
+
+          if (response.ok) {
+            form.reset();
+            createImageUrls = [];
+            document.getElementById("createImagePreviews").innerHTML = "";
+            document.getElementById("createUploadStatus").textContent = "";
+            showToast("Product created!", "success");
+            loadProducts();
+          }
+        });
+
+      // Update form
+      document
+        .getElementById("updateForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {};
+          if (form.name.value.trim()) data.name = form.name.value.trim();
+          if (form.price.value) data.price = parseInt(form.price.value);
+          if (form.description.value.trim())
+            data.description = form.description.value.trim();
+          if (form.status.value) data.status = form.status.value;
+          if (form.shopee_url.value.trim())
+            data.shopee_url = form.shopee_url.value.trim();
+
+          // Add uploaded images if any
+          if (updateImageUrls.length > 0) {
+            data.images = updateImageUrls;
+          }
+
+          if (Object.keys(data).length === 0) {
+            showToast("Nothing to update", "error");
+            return;
+          }
+
+          console.log("=== UPDATE PRODUCT ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("updateResult");
+          const response = await AdminAPI.updateProduct(id, data);
+          displayResponse("updateResult", response);
+
+          if (response.ok) {
+            form.reset();
+            updateImageUrls = [];
+            document.getElementById("updateImagePreviews").innerHTML = "";
+            document.getElementById("updateUploadStatus").textContent = "";
+            showToast("Product updated!", "success");
+            loadProducts();
+          }
+        });
+
+      async function deleteProduct() {
+        const id = document.getElementById("deleteId").value.trim();
+        if (!id) {
+          showToast("Enter product ID", "error");
+          return;
+        }
+
+        if (!confirm("Delete this product?")) return;
+
+        showLoading("deleteResult");
+        const response = await AdminAPI.deleteProduct(id);
+        displayResponse("deleteResult", response);
+
+        if (response.ok) {
+          showToast("Product deleted!", "success");
+          document.getElementById("deleteId").value = "";
+          loadProducts();
+        }
+      }
+
+      async function loadProducts() {
+        showLoading("productsList");
+        const response = await ClientAPI.getProducts();
+
+        if (response.ok && response.data?.data) {
+          const products = response.data.data;
+          document.getElementById("productsList").innerHTML = createTable(
+            ["Image", "ID", "Name", "Price", "Type", "Status", "Actions"],
+            products.map((p) => [
+              p.images && p.images.length > 0
+                ? `<img src="${p.images[0]}" alt="${p.name}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">`
+                : '<span class="text-muted">No img</span>',
+              "<code onclick=\"copyToClipboard('" +
+                p.id +
+                '\')" style="cursor:pointer">' +
+                p.id.substring(0, 8) +
+                "...</code>",
+              p.name,
+              formatCurrency(p.price),
+              p.product_type?.name || "-",
+              createStatusBadge(p.status),
+              '<button class="btn btn-secondary btn-sm" onclick="selectForUpdate(\'' +
+                p.id +
+                "')\">Edit</button>",
+            ])
+          );
+        } else {
+          displayResponse("productsList", response);
+        }
+      }
+
+      function selectForUpdate(id) {
+        document.getElementById("updateForm").id.value = id;
+        document
+          .getElementById("updateForm")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      function copyToClipboard(text) {
+        navigator.clipboard.writeText(text);
+        showToast("ID copied!", "success");
+      }
+
+      function fillCreateSample() {
+        const form = document.getElementById("createForm");
+        form.name.value = "SEVENTEEN - SEVENTEENTH HEAVEN";
+        form.price.value = "285000";
+        form.description.value =
+          "Album Seventeen Seventeenth Heaven. Tersedia versi PM, PATH, dan CARAT.";
+        form.shopee_url.value = "https://shopee.co.id/product/123456";
+        form.status.value = "available";
+        // Note: images must be uploaded manually
+        document.getElementById("createUploadStatus").textContent =
+          "⚠️ Please upload images";
+        document.getElementById("createUploadStatus").style.color =
+          "var(--warning)";
+      }
+
+      loadProducts();
+    </script>
+  </body>
+</html>

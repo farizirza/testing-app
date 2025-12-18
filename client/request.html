@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jastip Request - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Testing</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="catalog.html">Catalog</a>
+          <a href="request.html" class="active">Request</a>
+          <a href="preorder.html">Preorder</a>
+          <a href="calculator.html">Calculator</a>
+          <a href="tracking.html">Tracking</a>
+          <a href="chatbot.html">Chatbot</a>
+          <a href="../admin/login.html">Admin</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">📝 Submit Jastip Request</h2>
+        <p class="text-muted mb-3">
+          Test POST /requests endpoint. All fields must match backend schema
+          exactly.
+        </p>
+
+        <form id="requestForm">
+          <!-- Customer Info -->
+          <h4 class="mb-2">Customer Information</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>customer_name *</label>
+              <input
+                type="text"
+                name="customer_name"
+                placeholder="Nama lengkap"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>customer_phone *</label>
+              <input
+                type="text"
+                name="customer_phone"
+                placeholder="08123456789"
+                required
+              />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>customer_email (optional)</label>
+            <input
+              type="email"
+              name="customer_email"
+              placeholder="email@example.com"
+            />
+          </div>
+          <div class="form-group">
+            <label>id_line (optional)</label>
+            <input
+              type="text"
+              name="id_line"
+              placeholder="ID Line untuk komunikasi"
+            />
+          </div>
+
+          <!-- Item Info -->
+          <h4 class="mt-3 mb-2">Item Information</h4>
+          <div class="form-group">
+            <label>item_name *</label>
+            <input
+              type="text"
+              name="item_name"
+              placeholder="Nama produk yang dititip"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>item_description *</label>
+            <textarea
+              name="item_description"
+              placeholder="Deskripsi lengkap item (warna, ukuran, varian, dll)"
+              required
+            ></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>item_image * (Upload gambar produk)</label>
+              <input
+                type="hidden"
+                name="item_image"
+                id="itemImageUrl"
+                required
+              />
+              <input
+                type="file"
+                id="itemImageFile"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                style="display: none"
+              />
+              <div class="upload-area" id="uploadArea">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  onclick="document.getElementById('itemImageFile').click()"
+                >
+                  📷 Upload from this device
+                </button>
+                <span id="uploadStatus" class="text-muted ml-2"></span>
+              </div>
+              <div id="imagePreview" class="mt-2" style="display: none">
+                <img
+                  id="previewImg"
+                  src=""
+                  alt="Preview"
+                  style="
+                    max-width: 150px;
+                    max-height: 150px;
+                    border-radius: 8px;
+                    border: 1px solid var(--border);
+                  "
+                />
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm ml-2"
+                  onclick="clearImage()"
+                >
+                  ✕ Remove
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>quantity *</label>
+              <input type="number" name="quantity" value="1" min="1" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>budget_maksimal (optional)</label>
+            <input
+              type="number"
+              name="budget_maksimal"
+              placeholder="Budget maksimal dalam Rupiah"
+              min="0"
+            />
+          </div>
+          <div class="form-group">
+            <label>notes (optional)</label>
+            <textarea name="notes" placeholder="Catatan tambahan"></textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              Submit Request
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="fillSampleData()"
+            >
+              Fill Sample Data
+            </button>
+            <button type="reset" class="btn btn-secondary">Clear Form</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📤 API Response</h3>
+        <div id="responseContainer">
+          <p class="text-muted">Submit form to see response</p>
+        </div>
+      </div>
+
+      <div class="card" id="trackingCard" style="display: none">
+        <h3 class="card-title">🎫 Your Tracking Code</h3>
+        <p>Request submitted! Your tracking code:</p>
+        <p><code id="trackingCode" style="font-size: 1.5rem"></code></p>
+        <button class="btn btn-primary mt-2" onclick="goToTracking()">
+          Track Order
+        </button>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      // Handle file upload
+      document
+        .getElementById("itemImageFile")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          // Validate file size (max 5MB)
+          if (file.size > 5 * 1024 * 1024) {
+            showToast("File size exceeds 5MB limit", "error");
+            return;
+          }
+
+          document.getElementById("uploadStatus").textContent = "Uploading...";
+          document.getElementById("uploadStatus").style.color =
+            "var(--warning)";
+
+          const response = await ClientAPI.uploadItemImage(file);
+
+          if (response.ok && response.data?.data?.url) {
+            const imageUrl = response.data.data.url;
+            document.getElementById("itemImageUrl").value = imageUrl;
+            document.getElementById("previewImg").src = imageUrl;
+            document.getElementById("imagePreview").style.display = "block";
+            document.getElementById("uploadStatus").textContent = "✓ Uploaded";
+            document.getElementById("uploadStatus").style.color =
+              "var(--success)";
+            showToast("Image uploaded!", "success");
+          } else {
+            const errorMsg = response.data?.message || "Upload failed";
+            document.getElementById("uploadStatus").textContent =
+              "Upload failed: " + errorMsg;
+            document.getElementById("uploadStatus").style.color =
+              "var(--error)";
+            showToast(errorMsg, "error");
+            console.error("Upload error:", response);
+          }
+        });
+
+      function clearImage() {
+        document.getElementById("itemImageUrl").value = "";
+        document.getElementById("itemImageFile").value = "";
+        document.getElementById("imagePreview").style.display = "none";
+        document.getElementById("uploadStatus").textContent = "";
+      }
+
+      document
+        .getElementById("requestForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          // Validate image is uploaded
+          const imageUrl = document.getElementById("itemImageUrl").value;
+          if (!imageUrl) {
+            showToast("Please upload an image first", "error");
+            return;
+          }
+
+          // Build request body matching createJastipRequestSchema EXACTLY
+          const form = e.target;
+          const data = {
+            customer_name: form.customer_name.value.trim(),
+            customer_phone: form.customer_phone.value.trim(),
+            item_name: form.item_name.value.trim(),
+            item_description: form.item_description.value.trim(),
+            item_image: imageUrl,
+            quantity: parseInt(form.quantity.value) || 1,
+          };
+
+          // Optional fields - only include if not empty
+          const email = form.customer_email.value.trim();
+          if (email) data.customer_email = email;
+
+          const idLine = form.id_line.value.trim();
+          if (idLine) data.id_line = idLine;
+
+          const budgetMaksimal = form.budget_maksimal.value;
+          if (budgetMaksimal) data.budget_maksimal = parseFloat(budgetMaksimal);
+
+          const notes = form.notes.value.trim();
+          if (notes) data.notes = notes;
+
+          // Log before sending
+          console.log("=== REQUEST BODY ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("responseContainer");
+          const response = await ClientAPI.submitRequest(data);
+          displayResponse("responseContainer", response);
+
+          if (response.ok && response.data?.data?.tracking_code) {
+            const code = response.data.data.tracking_code;
+            document.getElementById("trackingCode").textContent = code;
+            document.getElementById("trackingCard").style.display = "block";
+            showToast("Request submitted successfully!", "success");
+          }
+        });
+
+      function fillSampleData() {
+        const form = document.getElementById("requestForm");
+        form.customer_name.value = "Fariz Test";
+        form.customer_phone.value = "08123456789";
+        form.customer_email.value = "fariz@test.com";
+        form.id_line.value = "fariz_line";
+        form.item_name.value = "Album Seventeen - SEVENTEENTH HEAVEN";
+        form.item_description.value =
+          "Versi Photobook, Member Wonwoo. Tolong pilih yang photocard-nya bagus.";
+        // Note: item_image must be uploaded manually
+        document.getElementById("uploadStatus").textContent =
+          "⚠️ Please upload an image";
+        document.getElementById("uploadStatus").style.color = "var(--warning)";
+        form.quantity.value = "2";
+        form.budget_maksimal.value = "500000";
+        form.notes.value = "Tolong dibungkus rapi pakai bubble wrap";
+      }
+
+      function goToTracking() {
+        const code = document.getElementById("trackingCode").textContent;
+        window.location.href = "tracking.html?code=" + code;
+      }
+    </script>
+  </body>
+</html>

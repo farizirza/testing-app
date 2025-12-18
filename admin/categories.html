@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Categories - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html" class="active">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">📁 Categories Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Create Category -->
+        <div class="card">
+          <h3 class="card-title">➕ Create Category</h3>
+          <p class="text-muted mb-3">POST /admin/categories</p>
+
+          <form id="createForm">
+            <div class="form-group">
+              <label>name *</label>
+              <input
+                type="text"
+                name="name"
+                placeholder="Category name"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>description (optional)</label>
+              <textarea
+                name="description"
+                placeholder="Category description"
+              ></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Create</button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillCreateSample()"
+              >
+                Sample
+              </button>
+            </div>
+          </form>
+          <div id="createResult" class="mt-3"></div>
+        </div>
+
+        <!-- Update Category -->
+        <div class="card">
+          <h3 class="card-title">✏️ Update Category</h3>
+          <p class="text-muted mb-3">PUT /admin/categories/:id</p>
+
+          <form id="updateForm">
+            <div class="form-group">
+              <label>Category ID *</label>
+              <input type="text" name="id" placeholder="UUID" required />
+            </div>
+            <div class="form-group">
+              <label>name</label>
+              <input type="text" name="name" placeholder="New name" />
+            </div>
+            <div class="form-group">
+              <label>description</label>
+              <textarea
+                name="description"
+                placeholder="New description"
+              ></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Update</button>
+            </div>
+          </form>
+          <div id="updateResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- Delete Category -->
+      <div class="card">
+        <h3 class="card-title">🗑️ Delete Category</h3>
+        <p class="text-muted mb-3">DELETE /admin/categories/:id</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category ID</label>
+            <input type="text" id="deleteId" placeholder="UUID" />
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn btn-danger" onclick="deleteCategory()">
+              Delete
+            </button>
+          </div>
+        </div>
+        <div id="deleteResult"></div>
+      </div>
+
+      <!-- List Categories -->
+      <div class="card">
+        <h3 class="card-title">📋 All Categories</h3>
+        <button class="btn btn-primary mb-3" onclick="loadCategories()">
+          Load Categories
+        </button>
+        <div id="categoriesList"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      // Auth check
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      // Create form - matches createCategorySchema
+      document
+        .getElementById("createForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+
+          const data = { name: form.name.value.trim() };
+          if (form.description.value.trim()) {
+            data.description = form.description.value.trim();
+          }
+
+          console.log("=== CREATE CATEGORY ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("createResult");
+          const response = await AdminAPI.createCategory(data);
+          displayResponse("createResult", response);
+
+          if (response.ok) {
+            form.reset();
+            showToast("Category created!", "success");
+            loadCategories();
+          }
+        });
+
+      // Update form
+      document
+        .getElementById("updateForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {};
+          if (form.name.value.trim()) data.name = form.name.value.trim();
+          if (form.description.value.trim())
+            data.description = form.description.value.trim();
+
+          if (Object.keys(data).length === 0) {
+            showToast("Nothing to update", "error");
+            return;
+          }
+
+          console.log("=== UPDATE CATEGORY ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("updateResult");
+          const response = await AdminAPI.updateCategory(id, data);
+          displayResponse("updateResult", response);
+
+          if (response.ok) {
+            showToast("Category updated!", "success");
+            loadCategories();
+          }
+        });
+
+      async function deleteCategory() {
+        const id = document.getElementById("deleteId").value.trim();
+        if (!id) {
+          showToast("Enter category ID", "error");
+          return;
+        }
+
+        if (!confirm("Delete this category?")) return;
+
+        showLoading("deleteResult");
+        const response = await AdminAPI.deleteCategory(id);
+        displayResponse("deleteResult", response);
+
+        if (response.ok) {
+          showToast("Category deleted!", "success");
+          document.getElementById("deleteId").value = "";
+          loadCategories();
+        }
+      }
+
+      async function loadCategories() {
+        showLoading("categoriesList");
+        const response = await ClientAPI.getCategories();
+
+        if (response.ok && response.data?.data) {
+          const categories = response.data.data;
+          document.getElementById("categoriesList").innerHTML = createTable(
+            ["ID", "Name", "Description", "Actions"],
+            categories.map((c) => [
+              "<code onclick=\"copyToClipboard('" +
+                c.id +
+                '\')" style="cursor:pointer">' +
+                c.id.substring(0, 8) +
+                "...</code>",
+              c.name,
+              c.description || "-",
+              '<button class="btn btn-secondary btn-sm" onclick="selectForUpdate(\'' +
+                c.id +
+                "', '" +
+                escapeAttr(c.name) +
+                "', '" +
+                escapeAttr(c.description || "") +
+                "')\">Edit</button>",
+            ])
+          );
+        } else {
+          displayResponse("categoriesList", response);
+        }
+      }
+
+      function selectForUpdate(id, name, desc) {
+        const form = document.getElementById("updateForm");
+        form.id.value = id;
+        form.name.value = name;
+        form.description.value = desc;
+        form.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function copyToClipboard(text) {
+        navigator.clipboard.writeText(text);
+        showToast("ID copied!", "success");
+      }
+
+      function escapeAttr(str) {
+        return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+      }
+
+      function fillCreateSample() {
+        const form = document.getElementById("createForm");
+        form.name.value = "K-Pop Albums";
+        form.description.value = "Official Korean pop albums and merchandise";
+      }
+
+      // Load on page load
+      loadCategories();
+    </script>
+  </body>
+</html>

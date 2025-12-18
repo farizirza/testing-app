@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Price Calculator - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Testing</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="catalog.html">Catalog</a>
+          <a href="request.html">Request</a>
+          <a href="preorder.html">Preorder</a>
+          <a href="calculator.html" class="active">Calculator</a>
+          <a href="tracking.html">Tracking</a>
+          <a href="chatbot.html">Chatbot</a>
+          <a href="../admin/login.html">Admin</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Current Kurs Info -->
+      <div class="card">
+        <h3 class="card-title">💱 Current Kurs Settings</h3>
+        <p class="text-muted mb-3">GET /kurs</p>
+        <button class="btn btn-secondary mb-3" onclick="loadKursInfo()">
+          Reload
+        </button>
+        <div id="kursInfo">
+          <p class="text-muted">Loading kurs info...</p>
+        </div>
+      </div>
+
+      <!-- Calculator 1: Jastip Item Price Estimator -->
+      <div class="card">
+        <h2 class="card-title">🧮 Calculator 1: Jastip Item Price Estimator</h2>
+        <p class="text-muted mb-3">
+          Estimate the total price for jastip items. Converts KRW to IDR using
+          Kurs Yuba, then adds weight-based shipping fee (170 IDR per gram).
+          <br />API: POST /kurs/calculate/jastip
+        </p>
+
+        <form id="jastipCalculatorForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>harga_won * (Item Price in Korean Won)</label>
+              <input
+                type="number"
+                name="harga_won"
+                placeholder="29000"
+                min="1"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>berat_gram * (Estimated Weight in Grams)</label>
+              <input
+                type="number"
+                name="berat_gram"
+                placeholder="100"
+                min="1"
+                required
+              />
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              Estimate Jastip Price
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="fillJastipSample()"
+            >
+              Sample Data
+            </button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </div>
+        </form>
+
+        <div id="jastipResponseContainer" class="mt-3" style="display: none">
+          <h4>📤 API Response</h4>
+          <div id="jastipResponse"></div>
+        </div>
+
+        <div id="jastipResultCard" class="mt-3" style="display: none">
+          <h4>💰 Jastip Price Estimate</h4>
+          <div id="jastipResult"></div>
+        </div>
+      </div>
+
+      <!-- Quick Calculate for Jastip -->
+      <div class="card">
+        <h3 class="card-title">⚡ Quick Jastip Estimate</h3>
+        <p class="text-muted mb-3">Common K-pop items with typical weights</p>
+        <div class="btn-group">
+          <button class="btn btn-secondary" onclick="quickJastip(29000, 200)">
+            Album ₩29,000 (200g)
+          </button>
+          <button class="btn btn-secondary" onclick="quickJastip(5000, 10)">
+            Photocard ₩5,000 (10g)
+          </button>
+          <button class="btn btn-secondary" onclick="quickJastip(45000, 400)">
+            Lightstick ₩45,000 (400g)
+          </button>
+          <button class="btn btn-secondary" onclick="quickJastip(15000, 300)">
+            Magazine ₩15,000 (300g)
+          </button>
+        </div>
+        <div id="quickJastipResult" class="mt-3"></div>
+      </div>
+
+      <!-- Calculator 2: Won Converter -->
+      <div class="card">
+        <h2 class="card-title">💱 Calculator 2: Won Converter (IDR → Won)</h2>
+        <p class="text-muted mb-3">
+          Convert IDR to Korean Won using Kurs Yuba. Use this when you want to
+          exchange IDR to Won via YUBA.
+          <br />API: POST /kurs/convert/won
+        </p>
+
+        <form id="wonConverterForm">
+          <div class="form-group">
+            <label>amount_idr * (Amount in IDR)</label>
+            <input
+              type="number"
+              name="amount_idr"
+              placeholder="100000"
+              min="1"
+              required
+            />
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              Convert to Won
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="fillWonSample()"
+            >
+              Sample Data
+            </button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </div>
+        </form>
+
+        <div id="wonResponseContainer" class="mt-3" style="display: none">
+          <h4>📤 API Response</h4>
+          <div id="wonResponse"></div>
+        </div>
+
+        <div id="wonResultCard" class="mt-3" style="display: none">
+          <h4>💱 Won Conversion Result</h4>
+          <div id="wonResult"></div>
+        </div>
+      </div>
+
+      <!-- Quick Convert -->
+      <div class="card">
+        <h3 class="card-title">⚡ Quick Convert</h3>
+        <p class="text-muted mb-3">Common amounts</p>
+        <div class="btn-group">
+          <button class="btn btn-secondary" onclick="quickWon(100000)">
+            Rp100,000
+          </button>
+          <button class="btn btn-secondary" onclick="quickWon(500000)">
+            Rp500,000
+          </button>
+          <button class="btn btn-secondary" onclick="quickWon(1000000)">
+            Rp1,000,000
+          </button>
+          <button class="btn btn-secondary" onclick="quickWon(5000000)">
+            Rp5,000,000
+          </button>
+        </div>
+        <div id="quickWonResult" class="mt-3"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      // Load current kurs info
+      async function loadKursInfo() {
+        showLoading("kursInfo");
+        const response = await ClientAPI.getKurs();
+        if (response.ok && response.data?.data) {
+          const kursList = response.data.data;
+          let html =
+            '<table class="data-table"><thead><tr><th>Type</th><th>Value</th><th>Description</th><th>Updated</th></tr></thead><tbody>';
+
+          kursList.forEach((k) => {
+            const desc =
+              k.kurs_type === "yuba"
+                ? "Exchange rate (₩1 = Rp?)"
+                : "Shipping fee per gram";
+            html += `
+              <tr>
+                <td><strong>${k.kurs_type}</strong></td>
+                <td>${
+                  k.kurs_type === "yuba"
+                    ? "₩1 = Rp" + k.value
+                    : "Rp" + k.value + "/gram"
+                }</td>
+                <td>${desc}</td>
+                <td>${formatDate(k.updated_at)}</td>
+              </tr>
+            `;
+          });
+
+          html += "</tbody></table>";
+          document.getElementById("kursInfo").innerHTML = html;
+        } else {
+          displayResponse("kursInfo", response);
+        }
+      }
+
+      // Jastip Calculator
+      document
+        .getElementById("jastipCalculatorForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          await calculateJastip();
+        });
+
+      async function calculateJastip() {
+        const form = document.getElementById("jastipCalculatorForm");
+        const data = {
+          harga_won: parseInt(form.harga_won.value),
+          berat_gram: parseInt(form.berat_gram.value),
+        };
+
+        console.log("=== JASTIP CALCULATOR REQUEST ===");
+        console.log(JSON.stringify(data, null, 2));
+
+        document.getElementById("jastipResponseContainer").style.display =
+          "block";
+        showLoading("jastipResponse");
+        const response = await ClientAPI.calculateJastip(data);
+        displayResponse("jastipResponse", response);
+
+        if (response.ok && response.data?.data) {
+          displayJastipResult(response.data.data);
+        } else {
+          document.getElementById("jastipResultCard").style.display = "none";
+        }
+      }
+
+      function displayJastipResult(result) {
+        document.getElementById("jastipResultCard").style.display = "block";
+
+        document.getElementById("jastipResult").innerHTML = `
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td>Item Price (KRW)</td>
+                <td style="text-align: right;">₩${result.harga_won.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td>Kurs Yuba</td>
+                <td style="text-align: right;">₩1 = Rp${result.kurs_yuba}</td>
+              </tr>
+              <tr>
+                <td>Item Price (IDR)</td>
+                <td style="text-align: right;">${formatCurrency(
+                  result.harga_won_idr
+                )}</td>
+              </tr>
+              <tr>
+                <td colspan="2"><hr style="border-color: var(--border);"></td>
+              </tr>
+              <tr>
+                <td>Weight</td>
+                <td style="text-align: right;">${result.berat_gram} gram</td>
+              </tr>
+              <tr>
+                <td>Fee per Gram</td>
+                <td style="text-align: right;">Rp${
+                  result.biaya_per_gram
+                }/gram</td>
+              </tr>
+              <tr>
+                <td>Weight Fee</td>
+                <td style="text-align: right;">${formatCurrency(
+                  result.biaya_berat
+                )}</td>
+              </tr>
+              <tr>
+                <td colspan="2"><hr style="border-color: var(--border);"></td>
+              </tr>
+              <tr style="background: var(--success); color: white; font-size: 1.2rem;">
+                <td><strong>TOTAL ESTIMATE</strong></td>
+                <td style="text-align: right;"><strong>${formatCurrency(
+                  result.total_estimasi
+                )}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="text-muted mt-3">
+            <strong>Formula:</strong> (₩${result.harga_won.toLocaleString()} × ${
+          result.kurs_yuba
+        }) + (${result.berat_gram}g × Rp${
+          result.biaya_per_gram
+        }) = ${formatCurrency(result.total_estimasi)}
+          </p>
+        `;
+
+        document
+          .getElementById("jastipResultCard")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      async function quickJastip(hargaWon, beratGram) {
+        const data = {
+          harga_won: hargaWon,
+          berat_gram: beratGram,
+        };
+
+        showLoading("quickJastipResult");
+        const response = await ClientAPI.calculateJastip(data);
+
+        if (response.ok && response.data?.data) {
+          const r = response.data.data;
+          document.getElementById("quickJastipResult").innerHTML = `
+            <div class="card" style="background: var(--card-bg);">
+              <p><strong>₩${hargaWon.toLocaleString()}</strong> + <strong>${beratGram}g</strong></p>
+              <p>Item: ${formatCurrency(
+                r.harga_won_idr
+              )} | Weight Fee: ${formatCurrency(r.biaya_berat)}</p>
+              <p style="font-size: 1.5rem; color: var(--success);">
+                Total: ${formatCurrency(r.total_estimasi)}
+              </p>
+            </div>
+          `;
+        } else {
+          document.getElementById("quickJastipResult").innerHTML = `
+            <p class="text-muted">Calculation failed</p>
+          `;
+        }
+      }
+
+      function fillJastipSample() {
+        const form = document.getElementById("jastipCalculatorForm");
+        form.harga_won.value = "29000";
+        form.berat_gram.value = "200";
+      }
+
+      // Won Converter
+      document
+        .getElementById("wonConverterForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          await convertToWon();
+        });
+
+      async function convertToWon() {
+        const form = document.getElementById("wonConverterForm");
+        const data = {
+          amount_idr: parseInt(form.amount_idr.value),
+        };
+
+        console.log("=== WON CONVERTER REQUEST ===");
+        console.log(JSON.stringify(data, null, 2));
+
+        document.getElementById("wonResponseContainer").style.display = "block";
+        showLoading("wonResponse");
+        const response = await ClientAPI.convertToWon(data);
+        displayResponse("wonResponse", response);
+
+        if (response.ok && response.data?.data) {
+          displayWonResult(response.data.data);
+        } else {
+          document.getElementById("wonResultCard").style.display = "none";
+        }
+      }
+
+      function displayWonResult(result) {
+        document.getElementById("wonResultCard").style.display = "block";
+
+        document.getElementById("wonResult").innerHTML = `
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td>Amount (IDR)</td>
+                <td style="text-align: right;">${formatCurrency(
+                  result.amount_idr
+                )}</td>
+              </tr>
+              <tr>
+                <td>Kurs Yuba</td>
+                <td style="text-align: right;">₩1 = Rp${result.kurs_yuba}</td>
+              </tr>
+              <tr>
+                <td colspan="2"><hr style="border-color: var(--border);"></td>
+              </tr>
+              <tr style="background: var(--success); color: white; font-size: 1.2rem;">
+                <td><strong>YOU RECEIVE</strong></td>
+                <td style="text-align: right;"><strong>₩${result.amount_won.toLocaleString()}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="text-muted mt-3">
+            <strong>Formula:</strong> ${formatCurrency(result.amount_idr)} ÷ ${
+          result.kurs_yuba
+        } = ₩${result.amount_won.toLocaleString()}
+          </p>
+        `;
+
+        document
+          .getElementById("wonResultCard")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      async function quickWon(amountIdr) {
+        const data = {
+          amount_idr: amountIdr,
+        };
+
+        showLoading("quickWonResult");
+        const response = await ClientAPI.convertToWon(data);
+
+        if (response.ok && response.data?.data) {
+          const r = response.data.data;
+          document.getElementById("quickWonResult").innerHTML = `
+            <div class="card" style="background: var(--card-bg);">
+              <p><strong>${formatCurrency(amountIdr)}</strong> (kurs: Rp${
+            r.kurs_yuba
+          })</p>
+              <p style="font-size: 1.5rem; color: var(--success);">
+                ₩${r.amount_won.toLocaleString()}
+              </p>
+            </div>
+          `;
+        } else {
+          document.getElementById("quickWonResult").innerHTML = `
+            <p class="text-muted">Conversion failed</p>
+          `;
+        }
+      }
+
+      function fillWonSample() {
+        const form = document.getElementById("wonConverterForm");
+        form.amount_idr.value = "1000000";
+      }
+
+      loadKursInfo();
+    </script>
+  </body>
+</html>

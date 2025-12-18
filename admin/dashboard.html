@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - YUBA Testing</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html" class="active">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">📊 Admin Dashboard</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h3 class="card-title">👤 Admin Info</h3>
+          <button class="btn btn-primary mb-3" onclick="loadAdminInfo()">
+            GET /admin/me
+          </button>
+          <div id="adminInfo"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">📊 Quick Stats</h3>
+          <div class="btn-group mb-3">
+            <button class="btn btn-primary" onclick="loadAllStats()">
+              Load All
+            </button>
+          </div>
+          <div id="statsContainer"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h3 class="card-title">📁 Categories</h3>
+          <button class="btn btn-secondary mb-3" onclick="loadCategories()">
+            Load
+          </button>
+          <div id="categoriesContainer"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">🛍️ Products</h3>
+          <button class="btn btn-secondary mb-3" onclick="loadProducts()">
+            Load
+          </button>
+          <div id="productsContainer"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h3 class="card-title">📝 Recent Requests</h3>
+          <button class="btn btn-secondary mb-3" onclick="loadRequests()">
+            Load
+          </button>
+          <div id="requestsContainer"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">💰 Sales Report</h3>
+          <button class="btn btn-secondary mb-3" onclick="loadSales()">
+            Load
+          </button>
+          <div id="salesContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      // Auth check
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      async function loadAdminInfo() {
+        showLoading("adminInfo");
+        const response = await AdminAPI.getMe();
+        displayResponse("adminInfo", response);
+      }
+
+      async function loadAllStats() {
+        showLoading("statsContainer");
+
+        const [categories, products, requests, sales] = await Promise.all([
+          ClientAPI.getCategories(),
+          ClientAPI.getProducts(),
+          AdminAPI.getRequests(),
+          AdminAPI.getSalesReport(),
+        ]);
+
+        let html = '<table class="data-table"><tbody>';
+        html += `<tr><td>Categories</td><td>${
+          categories.data?.data?.length || 0
+        }</td></tr>`;
+        html += `<tr><td>Products</td><td>${
+          products.data?.data?.length || 0
+        }</td></tr>`;
+        html += `<tr><td>Requests</td><td>${
+          requests.data?.data?.length || 0
+        }</td></tr>`;
+        if (sales.data?.data) {
+          html += `<tr><td>Total Revenue</td><td>${formatCurrency(
+            sales.data.data.total_revenue || 0
+          )}</td></tr>`;
+        }
+        html += "</tbody></table>";
+
+        document.getElementById("statsContainer").innerHTML = html;
+      }
+
+      async function loadCategories() {
+        showLoading("categoriesContainer");
+        const response = await ClientAPI.getCategories();
+
+        if (response.ok && response.data?.data) {
+          const items = response.data.data.slice(0, 5);
+          document.getElementById("categoriesContainer").innerHTML =
+            createTable(
+              ["Name"],
+              items.map((c) => [c.name])
+            ) +
+            `<p class="text-muted mt-2">Showing ${items.length} of ${response.data.data.length}</p>`;
+        } else {
+          displayResponse("categoriesContainer", response);
+        }
+      }
+
+      async function loadProducts() {
+        showLoading("productsContainer");
+        const response = await ClientAPI.getProducts();
+
+        if (response.ok && response.data?.data) {
+          const items = response.data.data.slice(0, 5);
+          document.getElementById("productsContainer").innerHTML =
+            createTable(
+              ["Name", "Price"],
+              items.map((p) => [p.name, formatCurrency(p.price)])
+            ) +
+            `<p class="text-muted mt-2">Showing ${items.length} of ${response.data.data.length}</p>`;
+        } else {
+          displayResponse("productsContainer", response);
+        }
+      }
+
+      async function loadRequests() {
+        showLoading("requestsContainer");
+        const response = await AdminAPI.getRequests();
+
+        if (response.ok && response.data?.data) {
+          const items = response.data.data.slice(0, 5);
+          document.getElementById("requestsContainer").innerHTML =
+            createTable(
+              ["Customer", "Item", "Status"],
+              items.map((r) => [
+                r.customer_name,
+                r.item_name,
+                createStatusBadge(r.status),
+              ])
+            ) +
+            `<p class="text-muted mt-2">Showing ${items.length} of ${response.data.data.length}</p>`;
+        } else {
+          displayResponse("requestsContainer", response);
+        }
+      }
+
+      async function loadSales() {
+        showLoading("salesContainer");
+        const response = await AdminAPI.getSalesReport();
+
+        if (response.ok && response.data?.data) {
+          const data = response.data.data;
+          document.getElementById("salesContainer").innerHTML = `
+          <table class="data-table">
+            <tbody>
+              <tr><td>Total Revenue</td><td>${formatCurrency(
+                data.total_revenue || 0
+              )}</td></tr>
+              <tr><td>Total Orders</td><td>${data.total_orders || 0}</td></tr>
+              <tr><td>Shopee Sales</td><td>${
+                data.shopee_sales?.length || 0
+              }</td></tr>
+            </tbody>
+          </table>
+        `;
+        } else {
+          displayResponse("salesContainer", response);
+        }
+      }
+    </script>
+  </body>
+</html>

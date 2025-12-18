@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Requests - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html" class="active">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">📝 Request Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Update Status -->
+        <div class="card">
+          <h3 class="card-title">🔄 Update Request Status</h3>
+          <p class="text-muted mb-3">
+            PUT /admin/requests/:id/status - matches updateRequestStatusSchema
+          </p>
+
+          <form id="statusForm">
+            <div class="form-group">
+              <label>Request ID *</label>
+              <input type="text" name="id" placeholder="UUID" required />
+            </div>
+            <div class="form-group">
+              <label>status *</label>
+              <select name="status" id="statusSelect" required>
+                <option value="NEW">NEW</option>
+                <option value="WAREHOUSE_KOREA">WAREHOUSE_KOREA</option>
+                <option value="WAREHOUSE_INDONESIA">WAREHOUSE_INDONESIA</option>
+                <option value="SEDANG_DIPROSES">SEDANG_DIPROSES</option>
+                <option value="TERKIRIM">TERKIRIM</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label
+                >final_price
+                <span id="finalPriceRequired">(optional)</span></label
+              >
+              <input
+                type="number"
+                name="final_price"
+                id="finalPriceInput"
+                placeholder="Total price (required for WAREHOUSE_KOREA)"
+              />
+            </div>
+            <div class="form-group">
+              <label
+                >modal_jastip
+                <span id="modalJastipRequired">(optional)</span></label
+              >
+              <input
+                type="number"
+                name="modal_jastip"
+                id="modalJastipInput"
+                placeholder="Modal amount in IDR (required for TERKIRIM)"
+                min="0"
+              />
+              <small class="text-muted"
+                >Required for TERKIRIM status. Auto-creates a sale
+                record.</small
+              >
+            </div>
+            <div class="form-group">
+              <label>notes (optional)</label>
+              <textarea name="notes" placeholder="Status notes"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Status</button>
+          </form>
+          <div id="statusResult" class="mt-3"></div>
+        </div>
+
+        <!-- Decline Request -->
+        <div class="card">
+          <h3 class="card-title">❌ Decline Request</h3>
+          <p class="text-muted mb-3">
+            PUT /admin/requests/:id/decline - matches declineRequestSchema
+          </p>
+
+          <form id="declineForm">
+            <div class="form-group">
+              <label>Request ID *</label>
+              <input type="text" name="id" placeholder="UUID" required />
+            </div>
+            <div class="form-group">
+              <label>reason *</label>
+              <textarea
+                name="reason"
+                placeholder="Reason for declining"
+                required
+              ></textarea>
+            </div>
+            <button type="submit" class="btn btn-danger">
+              Decline Request
+            </button>
+          </form>
+          <div id="declineResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- Get Request by ID -->
+      <div class="card">
+        <h3 class="card-title">🔍 Get Request Detail</h3>
+        <p class="text-muted mb-3">GET /admin/requests/:id</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Request ID</label>
+            <input type="text" id="detailId" placeholder="UUID" />
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="getRequestDetail()">
+              Get Detail
+            </button>
+          </div>
+        </div>
+        <div id="detailResult"></div>
+      </div>
+
+      <!-- Delete Request -->
+      <div class="card">
+        <h3 class="card-title">🗑️ Delete Request</h3>
+        <p class="text-muted mb-3">DELETE /admin/requests/:id</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Request ID</label>
+            <input type="text" id="deleteId" placeholder="UUID" />
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn btn-danger" onclick="deleteRequest()">
+              Delete
+            </button>
+          </div>
+        </div>
+        <div id="deleteResult"></div>
+      </div>
+
+      <!-- All Requests -->
+      <div class="card">
+        <h3 class="card-title">📋 All Requests</h3>
+        <div class="btn-group mb-3">
+          <button class="btn btn-primary" onclick="loadRequests()">
+            Load All
+          </button>
+          <button class="btn btn-secondary" onclick="loadRequests('NEW')">
+            NEW
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="loadRequests('WAREHOUSE_KOREA')"
+          >
+            WAREHOUSE_KOREA
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="loadRequests('WAREHOUSE_INDONESIA')"
+          >
+            WAREHOUSE_INDONESIA
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="loadRequests('SEDANG_DIPROSES')"
+          >
+            SEDANG_DIPROSES
+          </button>
+          <button class="btn btn-secondary" onclick="loadRequests('TERKIRIM')">
+            TERKIRIM
+          </button>
+        </div>
+        <div id="requestsList"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      // Handle final_price requirement for WAREHOUSE_KOREA status
+      // Handle modal_jastip requirement for TERKIRIM status
+      const statusSelect = document.getElementById("statusSelect");
+      const finalPriceInput = document.getElementById("finalPriceInput");
+      const finalPriceRequired = document.getElementById("finalPriceRequired");
+      const modalJastipInput = document.getElementById("modalJastipInput");
+      const modalJastipRequired = document.getElementById(
+        "modalJastipRequired"
+      );
+
+      statusSelect.addEventListener("change", function () {
+        // Reset both
+        finalPriceInput.required = false;
+        finalPriceRequired.textContent = "(optional)";
+        finalPriceRequired.style.color = "";
+        modalJastipInput.required = false;
+        modalJastipRequired.textContent = "(optional)";
+        modalJastipRequired.style.color = "";
+
+        if (this.value === "WAREHOUSE_KOREA") {
+          finalPriceInput.required = true;
+          finalPriceRequired.textContent = "(required for WAREHOUSE_KOREA)";
+          finalPriceRequired.style.color = "red";
+        } else if (this.value === "TERKIRIM") {
+          modalJastipInput.required = true;
+          modalJastipRequired.textContent =
+            "(required for TERKIRIM - creates sale)";
+          modalJastipRequired.style.color = "red";
+        }
+      });
+
+      // Update status form - matches updateRequestStatusSchema EXACTLY
+      document
+        .getElementById("statusForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {
+            status: form.status.value,
+          };
+
+          if (form.final_price.value) {
+            data.final_price = parseInt(form.final_price.value);
+          }
+          if (form.modal_jastip.value) {
+            data.modal_jastip = parseInt(form.modal_jastip.value);
+          }
+          if (form.notes.value.trim()) {
+            data.notes = form.notes.value.trim();
+          }
+
+          console.log("=== UPDATE STATUS ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("statusResult");
+          const response = await AdminAPI.updateRequestStatus(id, data);
+          displayResponse("statusResult", response);
+
+          if (response.ok) {
+            showToast("Status updated!", "success");
+            loadRequests();
+          }
+        });
+
+      // Decline form - matches declineRequestSchema EXACTLY
+      document
+        .getElementById("declineForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {
+            reason: form.reason.value.trim(),
+          };
+
+          console.log("=== DECLINE REQUEST ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("declineResult");
+          const response = await AdminAPI.declineRequest(id, data.reason);
+          displayResponse("declineResult", response);
+
+          if (response.ok) {
+            showToast("Request declined!", "success");
+            loadRequests();
+          }
+        });
+
+      async function getRequestDetail() {
+        const id = document.getElementById("detailId").value.trim();
+        if (!id) {
+          showToast("Enter request ID", "error");
+          return;
+        }
+
+        showLoading("detailResult");
+        const response = await AdminAPI.getRequest(id);
+        displayResponse("detailResult", response);
+      }
+
+      async function deleteRequest() {
+        const id = document.getElementById("deleteId").value.trim();
+        if (!id) {
+          showToast("Enter request ID", "error");
+          return;
+        }
+
+        if (!confirm("Delete this request?")) return;
+
+        showLoading("deleteResult");
+        const response = await AdminAPI.deleteRequest(id);
+        displayResponse("deleteResult", response);
+
+        if (response.ok) {
+          showToast("Request deleted!", "success");
+          document.getElementById("deleteId").value = "";
+          loadRequests();
+        }
+      }
+
+      async function loadRequests(filterStatus = null) {
+        showLoading("requestsList");
+        const response = await AdminAPI.getRequests(filterStatus);
+
+        if (response.ok && response.data?.data) {
+          const requests = response.data.data;
+          if (requests.length === 0) {
+            document.getElementById("requestsList").innerHTML =
+              '<p class="text-muted">No requests found</p>';
+            return;
+          }
+
+          document.getElementById("requestsList").innerHTML = createTable(
+            ["ID", "Tracking", "Customer", "Item", "Status", "Actions"],
+            requests.map((r) => [
+              "<code onclick=\"copyId('" +
+                r.id +
+                '\')" style="cursor:pointer">' +
+                r.id.substring(0, 8) +
+                "...</code>",
+              "<code>" + r.tracking_code + "</code>",
+              r.customer_name,
+              r.item_name,
+              createStatusBadge(r.status),
+              '<button class="btn btn-secondary btn-sm" onclick="selectRequest(\'' +
+                r.id +
+                "')\">Select</button>",
+            ])
+          );
+        } else {
+          displayResponse("requestsList", response);
+        }
+      }
+
+      function selectRequest(id) {
+        document.querySelector('#statusForm input[name="id"]').value = id;
+        document.querySelector('#declineForm input[name="id"]').value = id;
+        document.getElementById("detailId").value = id;
+        document.getElementById("deleteId").value = id;
+        showToast("Request ID selected", "success");
+      }
+
+      function copyId(id) {
+        navigator.clipboard.writeText(id);
+        showToast("ID copied!", "success");
+      }
+
+      loadRequests();
+    </script>
+  </body>
+</html>

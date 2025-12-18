@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YUBA Warehouse - API Testing</title>
+    <link rel="stylesheet" href="assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Warehouse Testing</h1>
+        <div class="nav-links">
+          <a href="client/catalog.html">Client</a>
+          <a href="admin/login.html">Admin</a>
+          <a href="automated-tests.html">🧪 Auto Tests</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">⚠️ Testing Website</h2>
+        <p class="mb-3">
+          This is a testing-only interface for the YUBA Warehouse REST API. Do
+          NOT deploy to production.
+        </p>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 class="card-title">👤 Client Pages</h3>
+            <p class="text-muted mb-3">Test public endpoints</p>
+            <div class="btn-group">
+              <a href="client/catalog.html" class="btn btn-primary">Catalog</a>
+              <a href="client/request.html" class="btn btn-primary"
+                >Jastip Request</a
+              >
+              <a href="client/preorder.html" class="btn btn-primary"
+                >Preorder</a
+              >
+              <a href="client/calculator.html" class="btn btn-primary"
+                >Calculator</a
+              >
+              <a href="client/tracking.html" class="btn btn-primary"
+                >Tracking</a
+              >
+              <a href="client/chatbot.html" class="btn btn-primary">Chatbot</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">🔐 Admin Pages</h3>
+            <p class="text-muted mb-3">Test protected endpoints</p>
+            <div class="btn-group">
+              <a href="admin/login.html" class="btn btn-secondary">Login</a>
+              <a href="admin/dashboard.html" class="btn btn-secondary"
+                >Dashboard</a
+              >
+              <a href="admin/categories.html" class="btn btn-secondary"
+                >Categories</a
+              >
+              <a href="admin/product-types.html" class="btn btn-secondary"
+                >Product Types</a
+              >
+              <a href="admin/products.html" class="btn btn-secondary"
+                >Products</a
+              >
+              <a href="admin/requests.html" class="btn btn-secondary"
+                >Requests</a
+              >
+              <a href="admin/preorders.html" class="btn btn-secondary"
+                >Preorders</a
+              >
+              <a href="admin/sales.html" class="btn btn-secondary">Sales</a>
+              <a href="admin/kurs.html" class="btn btn-secondary">Kurs</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🔧 API Configuration</h3>
+        <p>Base URL: <code id="baseUrl"></code></p>
+        <p>Auth Status: <span id="authStatus"></span></p>
+        <div class="btn-group mt-3">
+          <button class="btn btn-secondary" onclick="testConnection()">
+            Test Connection
+          </button>
+          <button
+            class="btn btn-danger"
+            onclick="clearToken(); location.reload();"
+          >
+            Clear Token
+          </button>
+        </div>
+        <div id="connectionResult"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📚 API Endpoints Reference</h3>
+
+        <h4 class="mt-3 mb-2">Client (Public)</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/products</td>
+              <td>List all products</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/products/:id</td>
+              <td>Get product by ID</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/products/category/:id</td>
+              <td>Products by category</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/categories</td>
+              <td>List all categories</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/product-types</td>
+              <td>List all product types</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/requests</td>
+              <td>Submit jastip request</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/preorders</td>
+              <td>Submit preorder</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/tracking/:code</td>
+              <td>Track order</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/chat/ask</td>
+              <td>AI Chatbot</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/kurs</td>
+              <td>Get current kurs settings</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/calculator</td>
+              <td>Calculate jastip price</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Auth</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>POST</td>
+              <td>/admin/login</td>
+              <td>Admin login</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/admin/setup</td>
+              <td>Create admin</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/admin/me</td>
+              <td>Get admin info</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Categories</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>POST</td>
+              <td>/admin/categories</td>
+              <td>Create category</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/categories/:id</td>
+              <td>Update category</td>
+            </tr>
+            <tr>
+              <td>DELETE</td>
+              <td>/admin/categories/:id</td>
+              <td>Delete category</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Product Types</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/admin/product-types</td>
+              <td>List product types</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/admin/product-types</td>
+              <td>Create product type</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/product-types/:id</td>
+              <td>Update product type</td>
+            </tr>
+            <tr>
+              <td>DELETE</td>
+              <td>/admin/product-types/:id</td>
+              <td>Delete product type</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Products</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>POST</td>
+              <td>/admin/products</td>
+              <td>Create product</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/products/:id</td>
+              <td>Update product</td>
+            </tr>
+            <tr>
+              <td>DELETE</td>
+              <td>/admin/products/:id</td>
+              <td>Delete product</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Requests</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/admin/requests</td>
+              <td>List all requests</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/admin/requests/:id</td>
+              <td>Get request detail</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/requests/:id/status</td>
+              <td>Update status</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/requests/:id/decline</td>
+              <td>Decline request</td>
+            </tr>
+            <tr>
+              <td>DELETE</td>
+              <td>/admin/requests/:id</td>
+              <td>Delete request</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Preorders</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/admin/preorders</td>
+              <td>List all preorders</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/admin/preorders/:id</td>
+              <td>Get preorder detail</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/preorders/:id/status</td>
+              <td>Update preorder status</td>
+            </tr>
+            <tr>
+              <td>DELETE</td>
+              <td>/admin/preorders/:id</td>
+              <td>Delete preorder</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Sales</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/admin/sales</td>
+              <td>List all sales</td>
+            </tr>
+            <tr>
+              <td>POST</td>
+              <td>/admin/sales</td>
+              <td>Create sale (with source_income, modal, omset)</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/sales/:id</td>
+              <td>Update sale</td>
+            </tr>
+            <tr>
+              <td>DELETE</td>
+              <td>/admin/sales/:id</td>
+              <td>Delete sale</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Kurs & Calculator</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/admin/kurs</td>
+              <td>Get kurs settings</td>
+            </tr>
+            <tr>
+              <td>PUT</td>
+              <td>/admin/kurs</td>
+              <td>Update kurs settings</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4 class="mt-3 mb-2">Admin - Reports</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET</td>
+              <td>/admin/reports/sales</td>
+              <td>Sales report (with source filter)</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/admin/reports/revenue</td>
+              <td>Revenue report (omset, modal, profit)</td>
+            </tr>
+            <tr>
+              <td>GET</td>
+              <td>/admin/reports/products/top</td>
+              <td>Top selling products</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script src="assets/api.js"></script>
+    <script src="assets/utils.js"></script>
+    <script>
+      document.getElementById("baseUrl").textContent = CONFIG.BASE_URL;
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      async function testConnection() {
+        showLoading("connectionResult");
+        try {
+          const response = await fetch(CONFIG.BASE_URL + "/categories");
+          if (response.ok) {
+            displayResponse("connectionResult", {
+              ok: true,
+              status: response.status,
+              data: { message: "Connection successful!" },
+            });
+          } else {
+            throw new Error("Server returned " + response.status);
+          }
+        } catch (error) {
+          displayResponse("connectionResult", {
+            ok: false,
+            status: 0,
+            data: { message: "Connection failed: " + error.message },
+          });
+        }
+      }
+    </script>
+  </body>
+</html>

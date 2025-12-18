@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sales - YUBA Admin</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>🏪 YUBA Admin</h1>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="categories.html">Categories</a>
+          <a href="product-types.html">Product Types</a>
+          <a href="products.html">Products</a>
+          <a href="requests.html">Requests</a>
+          <a href="preorders.html">Preorders</a>
+          <a href="sales.html" class="active">Sales</a>
+          <a href="kurs.html">Kurs</a>
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card">
+        <h2 class="card-title">💰 Sales Management</h2>
+        <p>Auth: <span id="authStatus"></span></p>
+        <p class="text-muted">
+          Manage sales with source_income tracking (discriminated union schema).
+          Different fields required based on source type.
+        </p>
+        <div class="alert alert-info mt-2">
+          <strong>Schema Types:</strong><br />
+          • <strong>jastip</strong>: <em>AUTO-GENERATED</em> when request status
+          changes to TERKIRIM<br />
+          • <strong>preorder</strong>: <em>AUTO-GENERATED</em> when preorder
+          status changes to TERKIRIM<br />
+          • <strong>penjualan_produk</strong>: Manual product sales (item_name,
+          quantity, price, modal required)<br />
+          • <strong>ecommerce</strong>: requires item_name, quantity, price,
+          modal<br />
+          • <strong>tf_won / co_web</strong>: only requires omset, modal
+        </div>
+        <div class="alert alert-warning mt-2">
+          <strong>Note:</strong> Jastip and Preorder sales are automatically
+          created when admin marks requests/preorders as "TERKIRIM" with
+          modal_jastip value. Do NOT manually create them here.
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Add Sale -->
+        <div class="card">
+          <h3 class="card-title">➕ Add Sale</h3>
+          <p class="text-muted mb-3">
+            POST /admin/sales - discriminatedUnion by source_income
+          </p>
+
+          <form id="saleForm">
+            <div class="form-group">
+              <label>source_income * (determines required fields)</label>
+              <select
+                name="source_income"
+                id="sourceIncomeSelect"
+                onchange="toggleSaleFields()"
+                required
+              >
+                <option value="">Select source</option>
+                <option value="penjualan_produk">
+                  Penjualan Produk (item_name, quantity, price, modal)
+                </option>
+                <option value="ecommerce">
+                  E-Commerce (item_name, quantity, price, modal)
+                </option>
+                <option value="tf_won">TF Won (omset & modal only)</option>
+                <option value="co_web">CO Web (omset & modal only)</option>
+              </select>
+              <small class="text-muted"
+                >Note: jastip & preorder sales are auto-generated when status
+                changes to TERKIRIM</small
+              >
+            </div>
+
+            <!-- Penjualan Produk & E-commerce specific (same fields) -->
+            <div
+              id="productFields"
+              class="conditional-fields"
+              style="display: none"
+            >
+              <div class="form-group">
+                <label>item_name * (Product name)</label>
+                <input
+                  type="text"
+                  name="item_name"
+                  placeholder="Product name sold"
+                />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>quantity *</label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    placeholder="1"
+                    min="1"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>price * (per unit in IDR)</label>
+                  <input
+                    type="number"
+                    name="price"
+                    placeholder="285000"
+                    min="0"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Common fields for all types -->
+            <div class="form-row">
+              <div class="form-group">
+                <label>omset * (total revenue in IDR)</label>
+                <input
+                  type="number"
+                  name="omset"
+                  placeholder="285000"
+                  min="0"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label>modal * (cost in IDR, required)</label>
+                <input
+                  type="number"
+                  name="modal"
+                  placeholder="200000"
+                  min="0"
+                  required
+                />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>notes (optional)</label>
+              <textarea name="notes" placeholder="Sale notes"></textarea>
+            </div>
+            <div class="form-group">
+              <label>sale_date (optional, defaults to now)</label>
+              <input type="datetime-local" name="sale_date" />
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Add Sale</button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillSamplePenjualanProduk()"
+              >
+                Sample Produk
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillSampleEcommerce()"
+              >
+                Sample E-commerce
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="fillSampleTfWon()"
+              >
+                Sample TF Won
+              </button>
+            </div>
+            <div id="profitPreview" class="mt-2"></div>
+          </form>
+          <div id="saleResult" class="mt-3"></div>
+        </div>
+
+        <!-- Sales Report -->
+        <div class="card">
+          <h3 class="card-title">📊 Sales Report</h3>
+          <p class="text-muted mb-3">GET /admin/reports/sales</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Start Date</label>
+              <input type="date" id="startDate" />
+            </div>
+            <div class="form-group">
+              <label>End Date</label>
+              <input type="date" id="endDate" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Filter by Source</label>
+            <select id="sourceFilter">
+              <option value="">All Sources</option>
+            </select>
+          </div>
+          <button class="btn btn-primary mb-3" onclick="loadSalesReport()">
+            Get Report
+          </button>
+          <div id="reportResult"></div>
+        </div>
+      </div>
+
+      <!-- Report Summary -->
+      <div class="card" id="summaryCard" style="display: none">
+        <h3 class="card-title">📈 Report Summary</h3>
+        <div class="grid grid-2" id="summaryContent"></div>
+      </div>
+
+      <!-- Sales List -->
+      <div class="card">
+        <h3 class="card-title">📋 All Sales</h3>
+        <button class="btn btn-primary mb-3" onclick="loadSales()">
+          Load Sales
+        </button>
+        <div id="salesList"></div>
+      </div>
+
+      <!-- Update/Delete Sale -->
+      <div class="card">
+        <h3 class="card-title">✏️ Update Sale</h3>
+        <p class="text-muted mb-3">
+          PUT /admin/sales/:id - updateSaleSchema (partial update)
+        </p>
+
+        <form id="updateForm">
+          <div class="form-group">
+            <label>Sale ID *</label>
+            <input type="text" name="id" placeholder="UUID" required />
+          </div>
+          <div class="form-group">
+            <label>item_name (optional)</label>
+            <input type="text" name="item_name" placeholder="New item name" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>quantity (optional)</label>
+              <input
+                type="number"
+                name="quantity"
+                placeholder="New quantity"
+                min="1"
+              />
+            </div>
+            <div class="form-group">
+              <label>price (optional)</label>
+              <input
+                type="number"
+                name="price"
+                placeholder="New price"
+                min="0"
+              />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>omset (optional)</label>
+              <input
+                type="number"
+                name="omset"
+                placeholder="New omset"
+                min="0"
+              />
+            </div>
+            <div class="form-group">
+              <label>modal (optional)</label>
+              <input
+                type="number"
+                name="modal"
+                placeholder="New modal"
+                min="0"
+              />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>notes (optional)</label>
+            <textarea name="notes" placeholder="New notes"></textarea>
+          </div>
+          <div class="form-group">
+            <label>sale_date (optional)</label>
+            <input type="datetime-local" name="sale_date" />
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">Update</button>
+            <button type="button" class="btn btn-danger" onclick="deleteSale()">
+              Delete
+            </button>
+          </div>
+        </form>
+        <div id="updateResult" class="mt-3"></div>
+      </div>
+    </div>
+
+    <script src="../assets/api.js"></script>
+    <script src="../assets/utils.js"></script>
+    <script>
+      document.getElementById("authStatus").innerHTML = isAuthenticated()
+        ? '<span class="badge badge-completed">Authenticated</span>'
+        : '<span class="badge badge-declined">Not Authenticated</span>';
+
+      // Toggle conditional fields based on source_income selection
+      function toggleSaleFields() {
+        const source = document.getElementById("sourceIncomeSelect").value;
+
+        // Hide all conditional fields
+        document.querySelectorAll(".conditional-fields").forEach((el) => {
+          el.style.display = "none";
+        });
+
+        // Show relevant fields for penjualan_produk and ecommerce (same fields)
+        if (source === "penjualan_produk" || source === "ecommerce") {
+          document.getElementById("productFields").style.display = "block";
+        }
+        // tf_won and co_web only need omset & modal (no extra fields)
+      }
+
+      // Populate source filter dropdown
+      function populateSourceFilter() {
+        const select = document.getElementById("sourceFilter");
+        SOURCE_INCOME_OPTIONS.forEach((opt) => {
+          const option = document.createElement("option");
+          option.value = opt.value;
+          option.textContent = opt.label;
+          select.appendChild(option);
+        });
+      }
+      populateSourceFilter();
+
+      // Add sale form - handles discriminated union
+      document
+        .getElementById("saleForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const sourceIncome = form.source_income.value;
+
+          // Base data for all types - modal is now required
+          const data = {
+            source_income: sourceIncome,
+            omset: parseInt(form.omset.value),
+            modal: parseInt(form.modal.value),
+          };
+
+          // Add optional fields
+          if (form.notes.value.trim()) {
+            data.notes = form.notes.value.trim();
+          }
+          if (form.sale_date.value) {
+            data.sale_date = new Date(form.sale_date.value).toISOString();
+          }
+
+          // Add source-specific fields for penjualan_produk and ecommerce
+          if (
+            sourceIncome === "penjualan_produk" ||
+            sourceIncome === "ecommerce"
+          ) {
+            data.item_name = form.item_name.value.trim();
+            data.quantity = parseInt(form.quantity.value);
+            data.price = parseInt(form.price.value);
+          }
+          // tf_won and co_web only need omset & modal
+
+          console.log("=== ADD SALE ===");
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("saleResult");
+          const response = await AdminAPI.createSale(data);
+          displayResponse("saleResult", response);
+
+          if (response.ok) {
+            form.reset();
+            toggleSaleFields();
+            showToast("Sale added!", "success");
+            loadSales();
+            loadSalesReport();
+          }
+        });
+
+      // Update sale form
+      document
+        .getElementById("updateForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = e.target;
+          const id = form.id.value.trim();
+
+          const data = {};
+          if (form.item_name.value.trim())
+            data.item_name = form.item_name.value.trim();
+          if (form.quantity.value)
+            data.quantity = parseInt(form.quantity.value);
+          if (form.price.value) data.price = parseInt(form.price.value);
+          if (form.omset.value) data.omset = parseInt(form.omset.value);
+          if (form.modal.value) data.modal = parseInt(form.modal.value);
+          if (form.notes.value.trim()) data.notes = form.notes.value.trim();
+          if (form.sale_date.value)
+            data.sale_date = new Date(form.sale_date.value).toISOString();
+
+          if (Object.keys(data).length === 0) {
+            showToast("Nothing to update", "error");
+            return;
+          }
+
+          console.log("=== UPDATE SALE ===");
+          console.log("ID:", id);
+          console.log(JSON.stringify(data, null, 2));
+
+          showLoading("updateResult");
+          const response = await AdminAPI.updateSale(id, data);
+          displayResponse("updateResult", response);
+
+          if (response.ok) {
+            showToast("Sale updated!", "success");
+            loadSales();
+          }
+        });
+
+      async function deleteSale() {
+        const id = document.getElementById("updateForm").id.value.trim();
+        if (!id) {
+          showToast("Enter sale ID", "error");
+          return;
+        }
+
+        if (!confirm("Delete this sale?")) return;
+
+        showLoading("updateResult");
+        const response = await AdminAPI.deleteSale(id);
+        displayResponse("updateResult", response);
+
+        if (response.ok) {
+          showToast("Sale deleted!", "success");
+          document.getElementById("updateForm").reset();
+          loadSales();
+        }
+      }
+
+      async function loadSalesReport() {
+        const startDate = document.getElementById("startDate").value;
+        const endDate = document.getElementById("endDate").value;
+        const source = document.getElementById("sourceFilter").value;
+
+        showLoading("reportResult");
+        document.getElementById("summaryCard").style.display = "none";
+
+        const response = await AdminAPI.getSalesReport(
+          startDate || null,
+          endDate || null,
+          source || null
+        );
+        displayResponse("reportResult", response);
+
+        if (response.ok && response.data?.data) {
+          const data = response.data.data;
+
+          document.getElementById("summaryCard").style.display = "block";
+          document.getElementById("summaryContent").innerHTML = `
+            <div class="card">
+              <h4>Total Omset</h4>
+              <p style="font-size: 1.5rem; color: var(--success);">${formatCurrency(
+                data.total_omset || 0
+              )}</p>
+            </div>
+            <div class="card">
+              <h4>Total Modal</h4>
+              <p style="font-size: 1.5rem; color: var(--warning);">${formatCurrency(
+                data.total_modal || 0
+              )}</p>
+            </div>
+            <div class="card">
+              <h4>Total Profit</h4>
+              <p style="font-size: 1.5rem; color: ${
+                (data.total_profit || 0) >= 0
+                  ? "var(--success)"
+                  : "var(--error)"
+              };">${formatCurrency(data.total_profit || 0)}</p>
+            </div>
+            <div class="card">
+              <h4>Total Sales</h4>
+              <p style="font-size: 1.5rem;">${data.total_sales || 0}</p>
+            </div>
+          `;
+        }
+      }
+
+      async function loadSales() {
+        showLoading("salesList");
+        const response = await AdminAPI.getSales();
+
+        if (response.ok && response.data?.data) {
+          const sales = response.data.data;
+          if (sales.length > 0) {
+            document.getElementById("salesList").innerHTML = createTable(
+              [
+                "Date",
+                "Source",
+                "Item",
+                "Qty",
+                "Modal",
+                "Omset",
+                "Profit",
+                "Actions",
+              ],
+              sales.map((s) => {
+                // Profit = omset - modal (both are already totals, no need to multiply)
+                const profit = (s.omset || 0) - (s.modal || 0);
+                return [
+                  formatDate(s.sale_date || s.created_at),
+                  createSourceBadge(s.source_income),
+                  s.item_name,
+                  s.quantity,
+                  formatCurrency(s.modal || 0),
+                  formatCurrency(s.omset || 0),
+                  `<span style="color: ${
+                    profit >= 0 ? "var(--success)" : "var(--error)"
+                  }">${formatCurrency(profit)}</span>`,
+                  '<button class="btn btn-secondary btn-sm" onclick="selectForUpdate(\'' +
+                    s.id +
+                    "')\">Edit</button>",
+                ];
+              })
+            );
+          } else {
+            document.getElementById("salesList").innerHTML =
+              '<p class="text-muted">No sales found</p>';
+          }
+        } else {
+          displayResponse("salesList", response);
+        }
+      }
+
+      function createSourceBadge(source) {
+        const colors = {
+          jastip: "badge-processing",
+          preorder: "badge-warehouse",
+          ecommerce: "badge-completed",
+          tf_won: "badge-warehouse",
+          co_web: "badge-pending",
+          penjualan_produk: "badge-completed",
+        };
+        const labels = {
+          jastip: "Jastip (Auto)",
+          preorder: "Preorder (Auto)",
+          ecommerce: "E-Commerce",
+          tf_won: "TF Won",
+          co_web: "CO Web",
+          penjualan_produk: "Penjualan Produk",
+        };
+        return `<span class="badge ${colors[source] || "badge-pending"}">${
+          labels[source] || source
+        }</span>`;
+      }
+
+      function selectForUpdate(id) {
+        const form = document.getElementById("updateForm");
+        form.id.value = id;
+        form.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function fillSampleEcommerce() {
+        const form = document.getElementById("saleForm");
+        form.source_income.value = "ecommerce";
+        toggleSaleFields();
+        form.item_name.value = "Album SEVENTEEN - FML";
+        form.quantity.value = "2";
+        form.price.value = "285000";
+        form.omset.value = "570000";
+        form.modal.value = "400000";
+        form.notes.value = "Sold via Shopee";
+      }
+
+      function fillSamplePenjualanProduk() {
+        const form = document.getElementById("saleForm");
+        form.source_income.value = "penjualan_produk";
+        toggleSaleFields();
+        form.item_name.value = "BTS Lightstick Ver 4";
+        form.quantity.value = "1";
+        form.price.value = "850000";
+        form.omset.value = "850000";
+        form.modal.value = "650000";
+        form.notes.value = "Direct sale to customer";
+      }
+
+      function fillSampleTfWon() {
+        const form = document.getElementById("saleForm");
+        form.source_income.value = "tf_won";
+        toggleSaleFields();
+        form.omset.value = "500000";
+        form.modal.value = "480000";
+        form.notes.value = "Transfer Won service";
+      }
+
+      loadSales();
+      loadSalesReport();
+    </script>
+  </body>
+</html>

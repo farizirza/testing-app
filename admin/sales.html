@@ -451,11 +451,11 @@
         showLoading("reportResult");
         document.getElementById("summaryCard").style.display = "none";
 
-        const response = await AdminAPI.getSalesReport(
-          startDate || null,
-          endDate || null,
-          source || null
-        );
+        const response = await AdminAPI.getSalesReport({
+          start_date: startDate || null,
+          end_date: endDate || null,
+          source_income: source || null
+        });
         displayResponse("reportResult", response);
 
         if (response.ok && response.data?.data) {

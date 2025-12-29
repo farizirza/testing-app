@@ -454,7 +454,7 @@
         const response = await AdminAPI.getSalesReport({
           start_date: startDate || null,
           end_date: endDate || null,
-          source_income: source || null
+          source_income: source || null,
         });
         displayResponse("reportResult", response);
 

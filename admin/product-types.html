@@ -42,12 +42,11 @@
 
           <form id="createForm">
             <div class="form-group">
-              <label>name *</label>
+              <label>name (optional)</label>
               <input
                 type="text"
                 name="name"
                 placeholder="Product type name (e.g., Album)"
-                required
               />
             </div>
             <div class="form-group">
@@ -124,16 +123,18 @@
         ? '<span class="badge badge-completed">Authenticated</span>'
         : '<span class="badge badge-declined">Not Authenticated</span>';
 
-      // Create form
+      // Create form - all fields optional (frontend enforces required)
       document
         .getElementById("createForm")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
           const form = e.target;
 
-          const data = {
-            name: form.name.value.trim(),
-          };
+          const data = {};
+
+          if (form.name.value.trim()) {
+            data.name = form.name.value.trim();
+          }
 
           if (form.description.value.trim()) {
             data.description = form.description.value.trim();

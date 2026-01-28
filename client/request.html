@@ -34,23 +34,27 @@
         <form id="requestForm">
           <!-- Customer Info -->
           <h4 class="mb-2">Customer Information</h4>
+          <p class="text-muted mb-2">
+            <small
+              >Note: All fields are optional. Frontend enforces required
+              fields.</small
+            >
+          </p>
           <div class="form-row">
             <div class="form-group">
-              <label>customer_name *</label>
+              <label>customer_name (optional)</label>
               <input
                 type="text"
                 name="customer_name"
                 placeholder="Nama lengkap"
-                required
               />
             </div>
             <div class="form-group">
-              <label>customer_phone *</label>
+              <label>customer_phone (optional)</label>
               <input
                 type="text"
                 name="customer_phone"
                 placeholder="08123456789"
-                required
               />
             </div>
           </div>
@@ -74,31 +78,24 @@
           <!-- Item Info -->
           <h4 class="mt-3 mb-2">Item Information</h4>
           <div class="form-group">
-            <label>item_name *</label>
+            <label>item_name (optional)</label>
             <input
               type="text"
               name="item_name"
               placeholder="Nama produk yang dititip"
-              required
             />
           </div>
           <div class="form-group">
-            <label>item_description *</label>
+            <label>item_description (optional)</label>
             <textarea
               name="item_description"
               placeholder="Deskripsi lengkap item (warna, ukuran, varian, dll)"
-              required
             ></textarea>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>item_image * (Upload gambar produk)</label>
-              <input
-                type="hidden"
-                name="item_image"
-                id="itemImageUrl"
-                required
-              />
+              <label>item_image (optional - Upload gambar produk)</label>
+              <input type="hidden" name="item_image" id="itemImageUrl" />
               <input
                 type="file"
                 id="itemImageFile"
@@ -137,8 +134,8 @@
               </div>
             </div>
             <div class="form-group">
-              <label>quantity *</label>
-              <input type="number" name="quantity" value="1" min="1" required />
+              <label>quantity (optional)</label>
+              <input type="number" name="quantity" value="1" min="1" />
             </div>
           </div>
           <div class="form-group">
@@ -242,30 +239,34 @@
         .addEventListener("submit", async (e) => {
           e.preventDefault();
 
-          // Validate image is uploaded
-          const imageUrl = document.getElementById("itemImageUrl").value;
-          if (!imageUrl) {
-            showToast("Please upload an image first", "error");
-            return;
-          }
-
-          // Build request body matching createJastipRequestSchema EXACTLY
+          // Build request body - all fields are optional
           const form = e.target;
-          const data = {
-            customer_name: form.customer_name.value.trim(),
-            customer_phone: form.customer_phone.value.trim(),
-            item_name: form.item_name.value.trim(),
-            item_description: form.item_description.value.trim(),
-            item_image: imageUrl,
-            quantity: parseInt(form.quantity.value) || 1,
-          };
+          const data = {};
 
-          // Optional fields - only include if not empty
+          // Only include fields that have values
+          const customerName = form.customer_name.value.trim();
+          if (customerName) data.customer_name = customerName;
+
+          const customerPhone = form.customer_phone.value.trim();
+          if (customerPhone) data.customer_phone = customerPhone;
+
           const email = form.customer_email.value.trim();
           if (email) data.customer_email = email;
 
           const idLine = form.id_line.value.trim();
           if (idLine) data.id_line = idLine;
+
+          const itemName = form.item_name.value.trim();
+          if (itemName) data.item_name = itemName;
+
+          const itemDescription = form.item_description.value.trim();
+          if (itemDescription) data.item_description = itemDescription;
+
+          const imageUrl = document.getElementById("itemImageUrl").value;
+          if (imageUrl) data.item_image = imageUrl;
+
+          const quantity = parseInt(form.quantity.value);
+          if (quantity && quantity > 0) data.quantity = quantity;
 
           const budgetMaksimal = form.budget_maksimal.value;
           if (budgetMaksimal) data.budget_maksimal = parseFloat(budgetMaksimal);

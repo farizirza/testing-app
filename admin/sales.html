@@ -62,12 +62,13 @@
 
           <form id="saleForm">
             <div class="form-group">
-              <label>source_income * (determines required fields)</label>
+              <label
+                >source_income (optional - determines required fields)</label
+              >
               <select
                 name="source_income"
                 id="sourceIncomeSelect"
                 onchange="toggleSaleFields()"
-                required
               >
                 <option value="">Select source</option>
                 <option value="penjualan_produk">
@@ -124,23 +125,21 @@
             <!-- Common fields for all types -->
             <div class="form-row">
               <div class="form-group">
-                <label>omset * (total revenue in IDR)</label>
+                <label>omset (optional - total revenue in IDR)</label>
                 <input
                   type="number"
                   name="omset"
                   placeholder="285000"
                   min="0"
-                  required
                 />
               </div>
               <div class="form-group">
-                <label>modal * (cost in IDR, required)</label>
+                <label>modal (optional - cost in IDR)</label>
                 <input
                   type="number"
                   name="modal"
                   placeholder="200000"
                   min="0"
-                  required
                 />
               </div>
             </div>
@@ -452,9 +451,9 @@
         document.getElementById("summaryCard").style.display = "none";
 
         const response = await AdminAPI.getSalesReport({
-          start_date: startDate || null,
-          end_date: endDate || null,
-          source_income: source || null,
+          start_date: startDate || undefined,
+          end_date: endDate || undefined,
+          source_income: source || undefined,
         });
         displayResponse("reportResult", response);
 

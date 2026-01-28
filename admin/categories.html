@@ -39,13 +39,8 @@
 
           <form id="createForm">
             <div class="form-group">
-              <label>name *</label>
-              <input
-                type="text"
-                name="name"
-                placeholder="Category name"
-                required
-              />
+              <label>name (optional)</label>
+              <input type="text" name="name" placeholder="Category name" />
             </div>
             <div class="form-group">
               <label>description (optional)</label>
@@ -134,14 +129,17 @@
         ? '<span class="badge badge-completed">Authenticated</span>'
         : '<span class="badge badge-declined">Not Authenticated</span>';
 
-      // Create form - matches createCategorySchema
+      // Create form - all fields optional (frontend enforces required)
       document
         .getElementById("createForm")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
           const form = e.target;
 
-          const data = { name: form.name.value.trim() };
+          const data = {};
+          if (form.name.value.trim()) {
+            data.name = form.name.value.trim();
+          }
           if (form.description.value.trim()) {
             data.description = form.description.value.trim();
           }

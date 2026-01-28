@@ -34,23 +34,27 @@
         <form id="preorderForm">
           <!-- Customer Info -->
           <h4 class="mb-2">Customer Information</h4>
+          <p class="text-muted mb-2">
+            <small
+              >Note: All fields are optional. Frontend enforces required
+              fields.</small
+            >
+          </p>
           <div class="form-row">
             <div class="form-group">
-              <label>customer_name *</label>
+              <label>customer_name (optional)</label>
               <input
                 type="text"
                 name="customer_name"
                 placeholder="Nama lengkap"
-                required
               />
             </div>
             <div class="form-group">
-              <label>customer_phone *</label>
+              <label>customer_phone (optional)</label>
               <input
                 type="text"
                 name="customer_phone"
                 placeholder="08123456789"
-                required
               />
             </div>
           </div>
@@ -72,11 +76,10 @@
           <!-- Product Info -->
           <h4 class="mt-3 mb-2">Product Information</h4>
           <div class="form-group">
-            <label>product_id *</label>
+            <label>product_id (optional)</label>
             <select
               name="product_id"
               id="productSelect"
-              required
               onchange="updatePrice()"
             >
               <option value="">Loading products...</option>
@@ -90,14 +93,13 @@
               <input type="text" id="unitPrice" readonly value="-" />
             </div>
             <div class="form-group">
-              <label>quantity *</label>
+              <label>quantity (optional)</label>
               <input
                 type="number"
                 name="quantity"
                 id="quantityInput"
                 value="1"
                 min="1"
-                required
                 onchange="updatePrice()"
                 oninput="updatePrice()"
               />
@@ -106,7 +108,7 @@
 
           <!-- Total Price -->
           <div class="form-group">
-            <label>💰 Total Bayar (final_price) *</label>
+            <label>💰 Total Bayar (final_price) - optional</label>
             <input type="text" id="totalPriceDisplay" readonly value="-" />
             <input
               type="hidden"
@@ -264,33 +266,36 @@
           e.preventDefault();
 
           const form = e.target;
-          const finalPrice =
-            parseInt(document.getElementById("finalPriceInput").value) || 0;
+          const data = {};
 
-          if (finalPrice <= 0) {
-            showToast("Please select a product first", "error");
-            return;
-          }
+          // All fields are optional - only include if they have values
+          const productId = form.product_id.value;
+          if (productId) data.product_id = productId;
 
-          const data = {
-            product_id: form.product_id.value,
-            customer_name: form.customer_name.value.trim(),
-            customer_phone: form.customer_phone.value.trim(),
-            quantity:
-              parseInt(document.getElementById("quantityInput").value) || 1,
-            final_price: finalPrice,
-          };
+          const customerName = form.customer_name.value.trim();
+          if (customerName) data.customer_name = customerName;
 
-          // Optional fields
-          if (form.customer_email.value.trim()) {
-            data.customer_email = form.customer_email.value.trim();
-          }
-          if (form.id_line.value.trim()) {
-            data.id_line = form.id_line.value.trim();
-          }
-          if (form.notes.value.trim()) {
-            data.notes = form.notes.value.trim();
-          }
+          const customerPhone = form.customer_phone.value.trim();
+          if (customerPhone) data.customer_phone = customerPhone;
+
+          const customerEmail = form.customer_email.value.trim();
+          if (customerEmail) data.customer_email = customerEmail;
+
+          const idLine = form.id_line.value.trim();
+          if (idLine) data.id_line = idLine;
+
+          const quantity = parseInt(
+            document.getElementById("quantityInput").value
+          );
+          if (quantity && quantity > 0) data.quantity = quantity;
+
+          const finalPrice = parseInt(
+            document.getElementById("finalPriceInput").value
+          );
+          if (finalPrice && finalPrice > 0) data.final_price = finalPrice;
+
+          const notes = form.notes.value.trim();
+          if (notes) data.notes = notes;
 
           console.log("=== PREORDER REQUEST BODY ===");
           console.log(JSON.stringify(data, null, 2));
@@ -314,7 +319,7 @@
 
             // Show total price in success message
             showToast(
-              `Preorder submitted! Total: ${formatCurrency(finalPrice)}`,
+              `Preorder submitted! Total: ${formatCurrency(finalPrice || 0)}`,
               "success"
             );
           }

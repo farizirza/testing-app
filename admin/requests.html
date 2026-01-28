@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -208,7 +208,7 @@
       const finalPriceRequired = document.getElementById("finalPriceRequired");
       const modalJastipInput = document.getElementById("modalJastipInput");
       const modalJastipRequired = document.getElementById(
-        "modalJastipRequired"
+        "modalJastipRequired",
       );
 
       statusSelect.addEventListener("change", function () {
@@ -303,7 +303,47 @@
 
         showLoading("detailResult");
         const response = await AdminAPI.getRequest(id);
-        displayResponse("detailResult", response);
+
+        if (response.ok && response.data?.data) {
+          const r = response.data.data;
+          document.getElementById("detailResult").innerHTML = `
+            <div class="grid grid-2">
+              <div>
+                <h4>Customer Info</h4>
+                <p><strong>Name:</strong> ${r.customer_name}</p>
+                <p><strong>Phone:</strong> ${r.customer_phone || "-"}</p>
+                <p><strong>Email:</strong> ${r.customer_email || "-"}</p>
+                <p><strong>ID Line:</strong> ${r.id_line || "-"}</p>
+              </div>
+              <div>
+                <h4>Order Info</h4>
+                <p><strong>Tracking:</strong> ${r.tracking_code || "-"}</p>
+                <p><strong>Status:</strong> ${createStatusBadge(r.status)}</p>
+                <p><strong>Item:</strong> ${r.item_name}</p>
+                <p><strong>Quantity:</strong> ${r.quantity}</p>
+                <p><strong>Budget Max:</strong> ${formatCurrency(r.budget_maksimal || 0)}</p>
+                <p><strong>Final Price:</strong> ${formatCurrency(r.final_price || 0)}</p>
+                <p><strong>Modal Jastip:</strong> ${formatCurrency(r.modal_jastip || 0)}</p>
+              </div>
+            </div>
+            <div class="mt-3">
+              <h4>Item Description</h4>
+              <p>${r.item_description || "No description"}</p>
+              ${r.item_image ? `<img src="${r.item_image}" alt="Item" style="max-width: 200px; max-height: 200px; border-radius: 8px; margin-top: 10px;">` : ""}
+            </div>
+            <div class="mt-3">
+              <h4>Notes</h4>
+              <p>${r.notes || "No notes"}</p>
+            </div>
+            <div class="mt-3">
+              <p class="text-muted">
+                Created: ${formatDate(r.created_at)} | Updated: ${formatDate(r.updated_at)}
+              </p>
+            </div>
+          `;
+        } else {
+          displayResponse("detailResult", response);
+        }
       }
 
       async function deleteRequest() {
@@ -339,21 +379,32 @@
           }
 
           document.getElementById("requestsList").innerHTML = createTable(
-            ["ID", "Tracking", "Customer", "Item", "Status", "Actions"],
+            [
+              "ID",
+              "Tracking",
+              "Customer",
+              "Phone",
+              "ID Line",
+              "Item",
+              "Status",
+              "Actions",
+            ],
             requests.map((r) => [
               "<code onclick=\"copyId('" +
                 r.id +
                 '\')" style="cursor:pointer">' +
                 r.id.substring(0, 8) +
                 "...</code>",
-              "<code>" + r.tracking_code + "</code>",
+              "<code>" + (r.tracking_code || "-") + "</code>",
               r.customer_name,
+              r.customer_phone || '<span class="text-muted">-</span>',
+              r.id_line || '<span class="text-muted">-</span>',
               r.item_name,
               createStatusBadge(r.status),
               '<button class="btn btn-secondary btn-sm" onclick="selectRequest(\'' +
                 r.id +
                 "')\">Select</button>",
-            ])
+            ]),
           );
         } else {
           displayResponse("requestsList", response);

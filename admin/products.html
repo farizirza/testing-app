@@ -41,43 +41,32 @@
         <form id="createForm">
           <div class="form-row">
             <div class="form-group">
-              <label>name *</label>
-              <input
-                type="text"
-                name="name"
-                placeholder="Product name"
-                required
-              />
+              <label>name (optional)</label>
+              <input type="text" name="name" placeholder="Product name" />
             </div>
             <div class="form-group">
-              <label>price *</label>
-              <input
-                type="number"
-                name="price"
-                placeholder="150000"
-                min="0"
-                required
-              />
+              <label>price (optional)</label>
+              <input type="number" name="price" placeholder="150000" min="0" />
             </div>
           </div>
           <div class="form-group">
-            <label>description *</label>
+            <label>description (optional)</label>
             <textarea
               name="description"
               placeholder="Product description"
-              required
             ></textarea>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>category_id *</label>
-              <select name="category_id" id="categorySelect" required>
-                <option value="">Select category</option>
+              <label>category_id (optional)</label>
+              <select name="category_id" id="categorySelect">
+                <option value="">Select category (optional)</option>
               </select>
             </div>
             <div class="form-group">
-              <label>status *</label>
-              <select name="status" required>
+              <label>status (optional)</label>
+              <select name="status">
+                <option value="">Select status (optional)</option>
                 <option value="available">available</option>
                 <option value="preorder">preorder</option>
                 <option value="unavailable">unavailable</option>
@@ -91,7 +80,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>images * (Upload product images)</label>
+            <label>images (optional - Upload product images)</label>
             <input type="hidden" name="images" id="createImagesInput" />
             <input
               type="file"
@@ -116,12 +105,11 @@
             >
           </div>
           <div class="form-group">
-            <label>shopee_url *</label>
+            <label>shopee_url (optional)</label>
             <input
               type="url"
               name="shopee_url"
               placeholder="https://shopee.co.id/product/..."
-              required
             />
           </div>
           <div class="btn-group">
@@ -374,27 +362,31 @@
           urls.length > 0 ? `${urls.length} image(s) selected` : "";
       }
 
-      // Create form - matches createProductSchema EXACTLY
+      // Create form - all fields optional (frontend enforces required)
       document
         .getElementById("createForm")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
           const form = e.target;
 
-          if (createImageUrls.length === 0) {
-            showToast("Please upload at least one image", "error");
-            return;
+          const data = {};
+
+          // All fields are optional
+          if (form.name.value.trim()) {
+            data.name = form.name.value.trim();
           }
-
-          const data = {
-            name: form.name.value.trim(),
-            description: form.description.value.trim(),
-            images: createImageUrls,
-            price: parseInt(form.price.value),
-            status: form.status.value,
-          };
-
-          // Optional fields
+          if (form.description.value.trim()) {
+            data.description = form.description.value.trim();
+          }
+          if (createImageUrls.length > 0) {
+            data.images = createImageUrls;
+          }
+          if (form.price.value) {
+            data.price = parseInt(form.price.value);
+          }
+          if (form.status.value) {
+            data.status = form.status.value;
+          }
           if (form.category_id.value) {
             data.category_id = form.category_id.value;
           }
